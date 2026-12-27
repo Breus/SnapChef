@@ -38,6 +38,9 @@ jobs:
           distribution: 'temurin'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+      - name: Lint frontend
+        working-directory: ./ui
+        run: pnpm install --frozen-lockfile && pnpm lint
       - name: Build with Gradle
         working-directory: ./app
         run: ./gradlew build

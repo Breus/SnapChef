@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vue-tsc -b && vite build",
+        "lint": "biome lint .",
         "preview": "vite preview"
     },
     "dependencies": {
@@ -17,15 +18,10 @@
         "vue-router": "^5.7.7"
     },
     "devDependencies": {
-        "@eslint/css": "^2.0.1",
-        "@eslint/js": "^10.0.1",
-        "@eslint/json": "^2.1.2",
+        "@biomejs/biome": "2.6.12",
         "@types/node": "^26.6.12",
         "@vitejs/plugin-vue": "^6.1.2",
         "@vue/tsconfig": "^0.9.1",
-        "eslint": "^10.17.0",
-        "eslint-plugin-vue": "^10.14.0",
-        "globals": "^17.15.1",
         "meow": "^14.1.0",
         "postcss-html": "^2.0.1",
         "stylelint": "^18.3.0",
@@ -34,7 +30,6 @@
         "stylelint-config-tailwindcss": "^1.0.1",
         "stylelint-scss": "^7.6.1",
         "typescript": "~6.0.3",
-        "typescript-eslint": "^8.77.0",
         "vite": "^8.4.6",
         "vite-plugin-checker": "^1.2.0",
         "vue-tsc": "^3.4.5"
