@@ -13,7 +13,7 @@ def ensure_executed_from_repo_root():
 
 
 def install_precommit_hooks() -> None:
-    subprocess.run(["Pre-commit", "install"], check=True)
+    subprocess.run(["pre-commit", "install"], check=True)
     print("Pre-commit hook (re)installed.")
 
 def install_node_dependencies():

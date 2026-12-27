@@ -1,7 +1,7 @@
 # This file is used for local development only
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: quarkus_user
       POSTGRES_PASSWORD: localdevpassword
@@ -9,7 +9,12 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      - pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U quarkus_user -d recipe_book"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
 
   quarkus:
     build:
