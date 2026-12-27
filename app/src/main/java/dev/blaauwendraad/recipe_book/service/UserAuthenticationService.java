@@ -93,6 +93,9 @@ public class UserAuthenticationService {
         if (!refreshTokenEntity.valid) {
             throw new AccessTokenRefreshException("Invalid refresh token provided.");
         }
+        if (!refreshTokenEntity.expiresAt.isAfter(Instant.now())) {
+            throw new AccessTokenRefreshException("Expired refresh token provided.");
+        }
         var userAccount = UserAccountConverter.toUserAccount(refreshTokenEntity.user);
         String newAccessToken = createAccessToken(userAccount);
         return new RefreshTokenResponse(newAccessToken, AUTH_TOKEN_EXPIRY_DURATION.toSeconds());
@@ -125,11 +128,8 @@ public class UserAuthenticationService {
 
     private UserAccount validateCredentials(String emailAddress, String password) throws UserAuthenticationException {
         UserAccountEntity userAccountEntity = userRepository.findByEmail(emailAddress);
-        if (userAccountEntity == null) {
-            throw new UserAuthenticationException("No user account found for the provided email address.");
-        }
-        if (!BcryptUtil.matches(password, userAccountEntity.passwordHash)) {
-            throw new UserAuthenticationException("Invalid password provided.");
+        if (userAccountEntity == null || !BcryptUtil.matches(password, userAccountEntity.passwordHash)) {
+            throw new UserAuthenticationException("Invalid email address or password.");
         }
         return UserAccountConverter.toUserAccount(userAccountEntity);
     }
