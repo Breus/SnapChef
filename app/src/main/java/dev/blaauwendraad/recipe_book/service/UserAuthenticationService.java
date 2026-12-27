@@ -5,6 +5,9 @@ import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
 import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.AccessTokenRefreshException;
+import dev.blaauwendraad.recipe_book.service.exception.EmailConfirmationException;
+import dev.blaauwendraad.recipe_book.service.exception.EmailException;
+import dev.blaauwendraad.recipe_book.service.exception.EmailNotVerifiedException;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
 import dev.blaauwendraad.recipe_book.service.exception.UserRegistrationException;
 import dev.blaauwendraad.recipe_book.service.exception.UserRegistrationValidationException;
@@ -31,31 +34,50 @@ public class UserAuthenticationService {
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final EmailConfirmationService emailConfirmationService;
 
-    public UserAuthenticationService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository) {
+    public UserAuthenticationService(
+            UserRepository userRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            EmailConfirmationService emailConfirmationService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.emailConfirmationService = emailConfirmationService;
     }
 
     /**
-     * Registers a new user with the provided authorName, email address, and password.
+     * Registers a new user with the provided authorName, email address, and password, and sends a code to confirm the
+     * email address. Accounts with an unconfirmed email address do not reserve their username or email address: they
+     * are replaced.
      *
      * @param username     the authorName of the new user
      * @param emailAddress the email address of the new user
      * @param password     the password for the new user
      * @throws UserRegistrationException if there is an error during registration
+     * @throws EmailException            if the code could not be sent, in which case no account is created
      */
+    @Transactional(rollbackOn = Exception.class)
     public UserAccount registerUser(String username, String emailAddress, String password)
-            throws UserRegistrationException {
-        if (userRepository.findByEmail(emailAddress) != null) {
+            throws UserRegistrationException, EmailException {
+        UserAccountEntity userWithSameEmail = userRepository.findByEmail(emailAddress);
+        if (userWithSameEmail != null && userWithSameEmail.emailVerified) {
             throw new UserRegistrationValidationException("Email address is already in use.");
         }
-        if (userRepository.findByUsername(username) != null) {
+        UserAccountEntity userWithSameUsername = userRepository.findByUsername(username);
+        if (userWithSameUsername != null && userWithSameUsername.emailVerified) {
             throw new UserRegistrationValidationException("Username is already in use.");
         }
+        if (userWithSameEmail != null) {
+            userRepository.deleteAndFlush(userWithSameEmail);
+        }
+        if (userWithSameUsername != null && userWithSameUsername != userWithSameEmail) {
+            userRepository.deleteAndFlush(userWithSameUsername);
+        }
         String hashPassword = BcryptUtil.bcryptHash(password);
-        return UserAccountConverter.toUserAccount(
-                userRepository.createUser(username, hashPassword, emailAddress, Set.of(UserRole.user)));
+        UserAccountEntity userAccountEntity =
+                userRepository.createUser(username, hashPassword, emailAddress, Set.of(UserRole.user));
+        emailConfirmationService.sendCode(userAccountEntity.id, emailAddress);
+        return UserAccountConverter.toUserAccount(userAccountEntity);
     }
 
     /**
@@ -64,9 +86,39 @@ public class UserAuthenticationService {
      * @param emailAddress the e-mail address of the user
      * @param password     the password of the user
      * @throws UserAuthenticationException if there is an error during user login
+     * @throws EmailNotVerifiedException   if the user has not confirmed their email address yet
      */
-    public AuthenticationDetails login(String emailAddress, String password) throws UserAuthenticationException {
-        UserAccount userAccount = validateCredentials(emailAddress, password);
+    public AuthenticationDetails login(String emailAddress, String password)
+            throws UserAuthenticationException, EmailNotVerifiedException {
+        UserAccountEntity userAccountEntity = validateCredentials(emailAddress, password);
+        if (!userAccountEntity.emailVerified) {
+            throw new EmailNotVerifiedException("Enter the code we sent to your e-mail address.");
+        }
+        return createAuthenticationDetails(UserAccountConverter.toUserAccount(userAccountEntity));
+    }
+
+    /**
+     * Confirms the email address of a user and logs them in. The password is required so that a code only confirms the
+     * account of the person who chose that password, and not one that someone else registered with the same address.
+     */
+    @Transactional
+    public AuthenticationDetails confirmEmailAddress(String emailAddress, String password, String code)
+            throws UserAuthenticationException, EmailConfirmationException {
+        UserAccountEntity userAccountEntity = validateCredentials(emailAddress, password);
+        emailConfirmationService.confirm(userAccountEntity, code);
+        return createAuthenticationDetails(UserAccountConverter.toUserAccount(userAccountEntity));
+    }
+
+    /** Sends a new code to a user who has not confirmed their email address yet. */
+    public void resendConfirmationCode(String emailAddress, String password)
+            throws UserAuthenticationException, EmailException {
+        UserAccountEntity userAccountEntity = validateCredentials(emailAddress, password);
+        if (!userAccountEntity.emailVerified) {
+            emailConfirmationService.sendCode(userAccountEntity.id, userAccountEntity.emailAddress);
+        }
+    }
+
+    private AuthenticationDetails createAuthenticationDetails(UserAccount userAccount) {
         RefreshTokenEntity refreshTokenEntity = createAndStoreRefreshToken(userAccount);
         return new AuthenticationDetails(
                 userAccount.id(),
@@ -134,11 +186,12 @@ public class UserAuthenticationService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    private UserAccount validateCredentials(String emailAddress, String password) throws UserAuthenticationException {
+    private UserAccountEntity validateCredentials(String emailAddress, String password)
+            throws UserAuthenticationException {
         UserAccountEntity userAccountEntity = userRepository.findByEmail(emailAddress);
         if (userAccountEntity == null || !BcryptUtil.matches(password, userAccountEntity.passwordHash)) {
             throw new UserAuthenticationException("Invalid email address or password.");
         }
-        return UserAccountConverter.toUserAccount(userAccountEntity);
+        return userAccountEntity;
     }
 }

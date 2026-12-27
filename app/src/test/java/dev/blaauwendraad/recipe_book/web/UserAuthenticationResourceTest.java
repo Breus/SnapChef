@@ -5,11 +5,13 @@ import static org.hamcrest.CoreMatchers.notNullValue;
 
 import dev.blaauwendraad.recipe_book.data.model.RoleEntity;
 import dev.blaauwendraad.recipe_book.data.model.RoleName;
+import dev.blaauwendraad.recipe_book.data.model.SentEmailEntity;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
 import dev.blaauwendraad.recipe_book.web.model.LoginAttemptRequest;
 import dev.blaauwendraad.recipe_book.web.model.RefreshTokenRequest;
 import dev.blaauwendraad.recipe_book.web.model.UpdatePasswordRequest;
 import dev.blaauwendraad.recipe_book.web.model.UserRegistrationRequest;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
@@ -28,6 +30,7 @@ public class UserAuthenticationResourceTest {
     @Transactional
     void setUp() {
         UserAccountEntity.deleteAll();
+        SentEmailEntity.deleteAll();
         RoleEntity.deleteAll();
 
         RoleEntity userRole = new RoleEntity();
@@ -67,6 +70,8 @@ public class UserAuthenticationResourceTest {
                 .then()
                 .statusCode(Response.Status.CREATED.getStatusCode());
 
+        QuarkusTransaction.requiringNew().run(() -> UserAccountEntity.update("emailVerified = true"));
+
         // Try to register second user with same username
         UserRegistrationRequest duplicateRequest =
                 new UserRegistrationRequest("testuser", "different@example.com", "Password123!");
@@ -85,7 +90,7 @@ public class UserAuthenticationResourceTest {
 
     @Test
     void logout_RevokesOnlyProvidedRefreshToken() {
-        register();
+        registerWithConfirmedEmailAddress();
         String firstSession = login("Password123!").path("refreshToken");
         String secondSession = login("Password123!").path("refreshToken");
 
@@ -102,7 +107,7 @@ public class UserAuthenticationResourceTest {
 
     @Test
     void updatePassword_RevokesAllRefreshTokens() {
-        register();
+        registerWithConfirmedEmailAddress();
         String otherSession = login("Password123!").path("refreshToken");
         var currentSession = login("Password123!");
         Integer userId = currentSession.path("userId");
@@ -121,13 +126,14 @@ public class UserAuthenticationResourceTest {
         assertRefreshStatus(login("NewPassword123!").path("refreshToken"), Response.Status.OK);
     }
 
-    private void register() {
+    private void registerWithConfirmedEmailAddress() {
         RestAssured.given()
                 .contentType(ContentType.JSON)
                 .body(new UserRegistrationRequest("testuser", "test@example.com", "Password123!"))
                 .post("/api/users/authn/register")
                 .then()
                 .statusCode(Response.Status.CREATED.getStatusCode());
+        QuarkusTransaction.requiringNew().run(() -> UserAccountEntity.update("emailVerified = true"));
     }
 
     private io.restassured.response.Response login(String password) {

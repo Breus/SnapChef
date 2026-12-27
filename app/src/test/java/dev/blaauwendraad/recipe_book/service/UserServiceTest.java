@@ -22,6 +22,7 @@ class UserServiceTest {
     private static final String TEST_PASSWORD = "Password123";
     private UserRepository userRepository;
     private RefreshTokenRepository refreshTokenRepository;
+    private EmailConfirmationService emailConfirmationService;
     private UserService userService;
 
     @BeforeAll
@@ -33,7 +34,8 @@ class UserServiceTest {
     void setUp() {
         userRepository = Mockito.mock(UserRepository.class);
         refreshTokenRepository = Mockito.mock(RefreshTokenRepository.class);
-        userService = new UserService(userRepository, refreshTokenRepository);
+        emailConfirmationService = Mockito.mock(EmailConfirmationService.class);
+        userService = new UserService(userRepository, refreshTokenRepository, emailConfirmationService);
     }
 
     @Test
@@ -70,8 +72,8 @@ class UserServiceTest {
         userService.updateEmail(1L, "newemail@example.com", TEST_PASSWORD);
 
         // Then
-        Mockito.verify(userRepository).persist(userAccountEntity);
-        Assertions.assertThat(userAccountEntity.emailAddress).isEqualTo("newemail@example.com");
+        Mockito.verify(emailConfirmationService).sendCode(1L, "newemail@example.com");
+        Assertions.assertThat(userAccountEntity.emailAddress).isEqualTo("testuser@example.com");
     }
 
     @Test
@@ -100,8 +102,9 @@ class UserServiceTest {
         String EXISTING_EMAIL = "existingemail@example.com";
         UserAccountEntity userAccountEntity = createUserAccountEntity(1L, "testuser@example.com");
         Mockito.when(userRepository.findById(1L)).thenReturn(userAccountEntity);
-        Mockito.when(userRepository.findByEmail(EXISTING_EMAIL))
-                .thenReturn(createUserAccountEntity(2L, EXISTING_EMAIL));
+        UserAccountEntity otherUserAccountEntity = createUserAccountEntity(2L, EXISTING_EMAIL);
+        otherUserAccountEntity.emailVerified = true;
+        Mockito.when(userRepository.findByEmail(EXISTING_EMAIL)).thenReturn(otherUserAccountEntity);
 
         // When
         Assertions.assertThatThrownBy(() -> userService.updateEmail(1L, EXISTING_EMAIL, TEST_PASSWORD))

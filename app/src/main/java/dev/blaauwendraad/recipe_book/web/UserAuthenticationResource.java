@@ -2,10 +2,14 @@ package dev.blaauwendraad.recipe_book.web;
 
 import dev.blaauwendraad.recipe_book.service.UserAuthenticationService;
 import dev.blaauwendraad.recipe_book.service.exception.AccessTokenRefreshException;
+import dev.blaauwendraad.recipe_book.service.exception.EmailConfirmationException;
+import dev.blaauwendraad.recipe_book.service.exception.EmailException;
+import dev.blaauwendraad.recipe_book.service.exception.EmailNotVerifiedException;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
 import dev.blaauwendraad.recipe_book.service.exception.UserRegistrationException;
 import dev.blaauwendraad.recipe_book.service.model.AuthenticationDetails;
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
+import dev.blaauwendraad.recipe_book.web.model.ConfirmRegistrationRequest;
 import dev.blaauwendraad.recipe_book.web.model.LoginAttemptRequest;
 import dev.blaauwendraad.recipe_book.web.model.LoginResponse;
 import dev.blaauwendraad.recipe_book.web.model.RefreshTokenRequest;
@@ -36,9 +40,33 @@ public class UserAuthenticationResource {
     @PermitAll
     @Path("/login")
     public LoginResponse login(@Valid @NotNull LoginAttemptRequest loginAttemptRequest)
-            throws UserAuthenticationException {
-        AuthenticationDetails loginDetails =
-                userAuthenticationService.login(loginAttemptRequest.emailAddress(), loginAttemptRequest.password());
+            throws UserAuthenticationException, EmailNotVerifiedException {
+        return toLoginResponse(
+                userAuthenticationService.login(loginAttemptRequest.emailAddress(), loginAttemptRequest.password()));
+    }
+
+    /** Confirms the email address of a newly registered user and logs them in. */
+    @POST
+    @PermitAll
+    @Path("/confirm-email")
+    public LoginResponse confirmEmail(@Valid @NotNull ConfirmRegistrationRequest confirmRegistrationRequest)
+            throws UserAuthenticationException, EmailConfirmationException {
+        return toLoginResponse(userAuthenticationService.confirmEmailAddress(
+                confirmRegistrationRequest.emailAddress(),
+                confirmRegistrationRequest.password(),
+                confirmRegistrationRequest.code()));
+    }
+
+    @POST
+    @PermitAll
+    @Path("/confirm-email/resend")
+    public void resendConfirmationCode(@Valid @NotNull LoginAttemptRequest loginAttemptRequest)
+            throws UserAuthenticationException, EmailException {
+        userAuthenticationService.resendConfirmationCode(
+                loginAttemptRequest.emailAddress(), loginAttemptRequest.password());
+    }
+
+    private static LoginResponse toLoginResponse(AuthenticationDetails loginDetails) {
         return new LoginResponse(
                 loginDetails.userId(),
                 loginDetails.username(),
@@ -68,7 +96,7 @@ public class UserAuthenticationResource {
     @PermitAll
     @Path("/register")
     public Response register(@Valid @NotNull UserRegistrationRequest registrationRequest)
-            throws UserRegistrationException {
+            throws UserRegistrationException, EmailException {
         UserAccount userAccount = userAuthenticationService.registerUser(
                 registrationRequest.username(), registrationRequest.emailAddress(), registrationRequest.password());
         return Response.created(URI.create("/users/" + userAccount.id()))

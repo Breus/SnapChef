@@ -81,6 +81,12 @@ public class UserRepository implements PanacheRepository<UserAccountEntity> {
         return user;
     }
 
+    @Transactional
+    public void deleteAndFlush(UserAccountEntity userAccountEntity) {
+        delete(userAccountEntity);
+        flush();
+    }
+
     @Nullable
     public UserAccountEntity findByUsername(String username) {
         return UserAccountEntity.find("username", username).firstResult();

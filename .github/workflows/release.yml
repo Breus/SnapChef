@@ -25,6 +25,12 @@ jobs:
             echo "Error: Missing required secrets for VPS deployment"
             exit 1
           fi
+          if [ -z "$RESEND_API_KEY" ]; then
+            echo "Error: Missing secret RESEND_API_KEY, which is needed to send e-mails"
+            exit 1
+          fi
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -108,6 +114,7 @@ jobs:
               image: ${{ env.GHCR_REPO }}/backend:${{ env.VERSION }}
               environment:
                 POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}
+                RESEND_API_KEY: \${RESEND_API_KEY:?}
                 PUB_KEY_LOCATION: file:/keys/publicKey.pem
                 PRIV_KEY_LOCATION: file:/keys/privateKey.pem
               ports:
@@ -143,7 +150,10 @@ jobs:
 
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1.2.5
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         with:
+          envs: RESEND_API_KEY
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}

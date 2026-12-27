@@ -56,6 +56,13 @@ Once the development environment is running, you can access the application via:
 The development database contains demo recipes and users. Log in with `robert@example.com` (admin) or
 `chef@example.com` (regular user), both with password `password123`.
 
+### Confirmation e-mails
+
+No e-mails are sent locally. The backend writes them to its log instead, including the code to confirm an e-mail address.
+
+In production, e-mails are sent with [Resend](https://resend.com) using the `RESEND_API_KEY` secret of the `production`
+environment in GitHub.
+
 ### Resetting the database
 
 Data is kept between runs. To start again with only the demo data, stop the environment and run:

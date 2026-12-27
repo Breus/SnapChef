@@ -1,40 +1,8 @@
 <script setup lang="ts">
 import {nextTick, ref} from "vue";
-import {useRouter} from "vue-router";
-import {HttpError} from "../api/httpClient.ts";
-import type {ConstraintViolationResponseBody} from "../models/dto/ConstraintViolationResponseBody.ts";
-import type {ErrorResponseBody} from "../models/dto/ErrorResponseBody.ts";
-import {submitLogin, submitRegistration} from "../api/userAuthenticationApi.ts";
-import {useAuth} from "../auth/useAuth.ts";
-
-const {login} = useAuth();
-
-const router = useRouter();
-
-function isErrorResponse(obj: unknown): obj is ErrorResponseBody {
-    if (typeof obj !== "object" || obj === null) return false;
-    const o = obj as Record<string, unknown>;
-    return typeof o.title === "string" && typeof o.detail === "string" && typeof o.status === "number";
-}
-
-function isConstraintViolationResponse(obj: unknown): obj is ConstraintViolationResponseBody {
-    return typeof obj === "object" && obj !== null && Array.isArray((obj as Record<string, unknown>).violations);
-}
-
-const fieldLabels: Record<string, string> = {
-    username: "Username",
-    emailAddress: "E-mail",
-    password: "Password",
-};
-
-function describeViolations(response: ConstraintViolationResponseBody): string {
-    return response.violations
-        .map(({field, message}) => {
-            const fieldName = field.split(".").pop() ?? field;
-            return `${fieldLabels[fieldName] ?? fieldName}: ${message}.`;
-        })
-        .join(" ");
-}
+import {describeError} from "../api/describeError.ts";
+import {submitRegistration} from "../api/userAuthenticationApi.ts";
+import ConfirmEmail from "./ConfirmEmail.vue";
 
 const username = ref("");
 const emailAddress = ref("");
@@ -44,6 +12,7 @@ const confirmPassword = ref("");
 const error = ref<string | null>(null);
 const errorBox = ref<HTMLElement | null>(null);
 const isSubmitting = ref(false);
+const credentialsToConfirm = ref<{ emailAddress: string; password: string } | null>(null);
 
 const submitForm = async () => {
     isSubmitting.value = true;
@@ -92,19 +61,13 @@ const submitForm = async () => {
         }
 
         await submitRegistration(registerData);
-        let authDetails = await submitLogin(registerData.emailAddress, registerData.password);
-        login(authDetails.userId, authDetails.username, authDetails.accessToken, authDetails.expiresInSeconds, authDetails.refreshToken, authDetails.refreshExpiresInSeconds);
-        router.push("/");
+        credentialsToConfirm.value = {
+            emailAddress: registerData.emailAddress,
+            password: registerData.password,
+        };
+        error.value = null;
     } catch (err) {
-        if (err instanceof HttpError && isErrorResponse(err.data)) {
-            error.value = err.data.detail ? `${err.data.title} ${err.data.detail}` : err.data.title;
-        } else if (err instanceof HttpError && isConstraintViolationResponse(err.data)) {
-            error.value = describeViolations(err.data);
-        } else if (err instanceof Error) {
-            error.value = err.message;
-        } else {
-            error.value = "An unexpected error occurred.";
-        }
+        error.value = describeError(err);
         console.warn("Error while registering:", err);
         await nextTick();
         errorBox.value?.scrollIntoView({block: "center"});
@@ -144,7 +107,8 @@ const submitForm = async () => {
                 </div>
             </div>
 
-            <form @submit.prevent="submitForm" class="overflow-hidden rounded-lg bg-white shadow-lg">
+            <ConfirmEmail v-if="credentialsToConfirm" v-bind="credentialsToConfirm"/>
+            <form v-else @submit.prevent="submitForm" class="overflow-hidden rounded-lg bg-white shadow-lg">
                 <div class="p-6">
                     <div class="mb-8">
                         <div class="mb-4">

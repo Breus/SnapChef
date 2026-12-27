@@ -2,7 +2,8 @@
 import {useAuth} from "../auth/useAuth";
 import {useRouter} from "vue-router";
 import {onMounted, ref} from "vue";
-import { getUser, updateEmail, updatePassword } from "../api/userAccountApi";
+import { describeError } from "../api/describeError";
+import { confirmEmail, getUser, updateEmail, updatePassword } from "../api/userAccountApi";
 import { submitLogin, submitLogout } from "../api/userAuthenticationApi";
 import type UserAccount from "../models/domain/UserAccount";
 
@@ -19,6 +20,8 @@ const emailData = ref({
 });
 const emailIsSubmitting = ref(false);
 const emailSuccess = ref(false);
+const emailToConfirm = ref<string | null>(null);
+const emailCode = ref('');
 const emailError = ref<string | null>(null);
 
 // Password state
@@ -80,11 +83,32 @@ const submitEmailUpdate = async () => {
 
     try {
         await updateEmail(userId.value, emailData.value.newEmail, emailData.value.currentPassword);
+        emailToConfirm.value = emailData.value.newEmail;
+        emailCode.value = '';
+        emailError.value = null;
+    } catch (error) {
+        emailError.value = describeError(error);
+    } finally {
+        emailIsSubmitting.value = false;
+    }
+};
+
+const submitEmailCode = async () => {
+    if (userId.value === null) {
+        emailError.value = 'User ID is not available';
+        return;
+    }
+    emailIsSubmitting.value = true;
+    try {
+        await confirmEmail(userId.value, emailCode.value.trim());
+        emailToConfirm.value = null;
+        emailData.value.newEmail = '';
+        emailData.value.currentPassword = '';
         emailSuccess.value = true;
         emailError.value = null;
         await fetchUserEmail();
-    } catch (error: any) {
-        emailError.value = error || 'Failed to update email';
+    } catch (error) {
+        emailError.value = describeError(error);
     } finally {
         emailIsSubmitting.value = false;
     }
@@ -196,7 +220,39 @@ const submitPasswordUpdate = async () => {
                             </button>
 
                             <div v-if="showEmailForm" class="px-4 pb-4 bg-gray-50">
-                                <form @submit.prevent="submitEmailUpdate" class="space-y-3 pt-3">
+                                <form v-if="emailToConfirm" @submit.prevent="submitEmailCode" class="space-y-3 pt-3">
+                                    <p class="text-xs text-gray-700">
+                                        Enter the 6-digit code we sent to <strong class="break-all">{{ emailToConfirm }}</strong>.
+                                        Your current e-mail address stays active until then.
+                                    </p>
+                                    <div>
+                                        <label for="email-code" class="block text-xs font-medium text-gray-700 mb-1">Code</label>
+                                        <input
+                                            id="email-code"
+                                            v-model="emailCode"
+                                            type="text"
+                                            inputmode="numeric"
+                                            autocomplete="one-time-code"
+                                            pattern="\s*[0-9]{6}\s*"
+                                            title="The code consists of 6 digits"
+                                            required
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-shadow"
+                                            :disabled="emailIsSubmitting"
+                                        />
+                                    </div>
+                                    <p v-if="emailError" role="alert" class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-md">{{ emailError }}</p>
+                                    <div class="flex gap-2 pt-1">
+                                        <button type="button" @click="emailToConfirm = null; emailError = null" :disabled="emailIsSubmitting"
+                                                class="flex-1 px-4 py-2 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50">
+                                            Back
+                                        </button>
+                                        <button type="submit" :disabled="emailIsSubmitting"
+                                                class="flex-1 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors">
+                                            Confirm
+                                        </button>
+                                    </div>
+                                </form>
+                                <form v-else @submit.prevent="submitEmailUpdate" class="space-y-3 pt-3">
                                     <div>
                                         <label for="email-current-password" class="block text-xs font-medium text-gray-700 mb-1">Current password</label>
                                         <input

@@ -31,6 +31,28 @@ export const submitLogout = async (refreshToken: string): Promise<void> => {
 };
 
 /**
+ * Confirms the e-mail address of a newly registered user and logs them in
+ * @param code The code that was sent to the e-mail address
+ */
+export const submitConfirmationCode = async (emailAddress: string, password: string, code: string): Promise<AuthenticationDetails> => {
+    try {
+        return await post("/users/authn/confirm-email", {emailAddress, password, code});
+    } catch (error) {
+        console.error("Error confirming e-mail address:", error);
+        throw error;
+    }
+};
+
+export const resendConfirmationCode = async (emailAddress: string, password: string): Promise<void> => {
+    try {
+        return await post("/users/authn/confirm-email/resend", {emailAddress, password});
+    } catch (error) {
+        console.error("Error sending a new confirmation code:", error);
+        throw error;
+    }
+};
+
+/**
  * Refresh the access token using a refresh token
  * @param refreshToken The refresh token to use
  * @returns RefreshTokenResponse with the new access token and expiry time
