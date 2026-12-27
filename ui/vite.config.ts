@@ -13,7 +13,6 @@ export default defineConfig({
                 lintCommand: 'stylelint "**/*.{css,scss,vue}"',
                 watchPath: "./src",
             },
-            typescript: true,
             vueTsc: true,
         }),
     ],
