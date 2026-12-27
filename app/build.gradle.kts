@@ -13,15 +13,11 @@ repositories {
     mavenLocal()
 }
 
-val quarkusPlatformGroupId: String by project
-val quarkusPlatformArtifactId: String by project
-val quarkusPlatformVersion: String by project
-
 dependencies {
     errorprone(libs.errorprone.core)
     errorprone(libs.nullaway)
 
-    implementation(enforcedPlatform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusPlatformVersion}"))
+    implementation(enforcedPlatform(libs.quarkus.bom))
 
     implementation(libs.quarkus.arc)
     implementation(libs.quarkus.elytron.security)
