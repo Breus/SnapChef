@@ -83,7 +83,7 @@ const submitForm = async () => {
     <div class="min-h-screen bg-gray-50 py-8">
         <div class="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
             <div class="mb-6">
-                <button @click="$router.push('/')"
+                <button type="button" @click="$router.push('/')"
                         class="cursor-pointer inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">
                     <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>

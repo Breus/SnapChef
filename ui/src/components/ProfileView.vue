@@ -130,7 +130,7 @@ const submitPasswordUpdate = async () => {
     <div class="min-h-screen bg-gray-50 pt-6">
         <div v-if="!isLoading" class="mx-auto max-w-lg px-4">
             <div class="mb-6">
-                <button @click="$router.push('/')"
+                <button type="button" @click="$router.push('/')"
                         class="cursor-pointer inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">
                     <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
@@ -159,7 +159,7 @@ const submitPasswordUpdate = async () => {
 
                         <!-- Update Email -->
                         <div class="border border-gray-200 rounded-lg overflow-hidden">
-                            <button
+                            <button type="button"
                                 @click="showEmailForm = !showEmailForm"
                                 class="w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-gray-50 transition-colors"
                             >
@@ -182,8 +182,9 @@ const submitPasswordUpdate = async () => {
                             <div v-if="showEmailForm" class="px-4 pb-4 bg-gray-50">
                                 <form @submit.prevent="submitEmailUpdate" class="space-y-3 pt-3">
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-700 mb-1">Current password</label>
+                                        <label for="email-current-password" class="block text-xs font-medium text-gray-700 mb-1">Current password</label>
                                         <input
+                                            id="email-current-password"
                                             v-model="emailData.currentPassword"
                                             type="password"
                                             placeholder="Current password"
@@ -192,8 +193,9 @@ const submitPasswordUpdate = async () => {
                                         />
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-700 mb-1">New e-mail address</label>
+                                        <label for="new-email" class="block text-xs font-medium text-gray-700 mb-1">New e-mail address</label>
                                         <input
+                                            id="new-email"
                                             v-model="emailData.newEmail"
                                             type="email"
                                             placeholder="your.email@example.com"
@@ -246,7 +248,7 @@ const submitPasswordUpdate = async () => {
 
                         <!-- Update Password -->
                         <div class="border border-gray-200 rounded-lg overflow-hidden">
-                            <button
+                            <button type="button"
                                 @click="showPasswordForm = !showPasswordForm"
                                 class="w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-gray-50 transition-colors"
                             >
@@ -269,8 +271,9 @@ const submitPasswordUpdate = async () => {
                             <div v-if="showPasswordForm" class="px-4 pb-4 bg-gray-50">
                                 <form @submit.prevent="submitPasswordUpdate" class="space-y-3 pt-3">
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-700 mb-1">Current password</label>
+                                        <label for="password-current-password" class="block text-xs font-medium text-gray-700 mb-1">Current password</label>
                                         <input
+                                            id="password-current-password"
                                             v-model="passwordData.currentPassword"
                                             type="password"
                                             placeholder="Enter your current password"
@@ -279,8 +282,9 @@ const submitPasswordUpdate = async () => {
                                         />
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-700 mb-1">New password</label>
+                                        <label for="new-password" class="block text-xs font-medium text-gray-700 mb-1">New password</label>
                                         <input
+                                            id="new-password"
                                             v-model="passwordData.newPassword"
                                             type="password"
                                             placeholder="Enter new password (min. 8 characters)"
@@ -289,8 +293,9 @@ const submitPasswordUpdate = async () => {
                                         />
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-700 mb-1">Confirm new password</label>
+                                        <label for="confirm-password" class="block text-xs font-medium text-gray-700 mb-1">Confirm new password</label>
                                         <input
+                                            id="confirm-password"
                                             v-model="passwordData.confirmPassword"
                                             type="password"
                                             placeholder="Confirm your new password"
@@ -343,7 +348,7 @@ const submitPasswordUpdate = async () => {
                     </div>
 
                     <div class="border-t border-gray-200 pt-6">
-                        <button
+                        <button type="button"
                             @click="handleLogout"
                             class="w-full flex items-center justify-center rounded-md bg-white px-4 py-3 text-sm font-medium text-red-600 shadow-sm border border-gray-200 hover:bg-gray-50"
                         >

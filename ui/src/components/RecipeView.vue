@@ -139,7 +139,7 @@ onMounted(async () => {
         <div class="mx-auto max-w-3xl px-2 sm:px-6 lg:px-8">
             <!-- Back Button -->
             <div class="mb-6">
-                <button @click="$router.push('/')"
+                <button type="button" @click="$router.push('/')"
                         class="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50 cursor-pointer transition-colors duration-150">
                     <svg class="mr-2 h-4 w-4" stroke="currentColor" viewBox="0 0 24 24">
                         <path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -186,11 +186,11 @@ onMounted(async () => {
                         Are you sure you want to delete this recipe? This action cannot be undone.
                     </p>
                     <div class="flex justify-end space-x-3">
-                        <button @click="cancelDelete"
+                        <button type="button" @click="cancelDelete"
                                 class="cursor-pointer rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">
                             Cancel
                         </button>
-                        <button @click="confirmDelete"
+                        <button type="button" @click="confirmDelete"
                                 class="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-red-700">
                             Delete
                         </button>
@@ -208,7 +208,7 @@ onMounted(async () => {
                             {{ recipe?.title }}
                         </h1>
                         <div class="flex items-center space-x-2 flex-shrink-0">
-                            <button @click="clickFavoriteRecipe"
+                            <button type="button" @click="clickFavoriteRecipe"
                                     class="p-2 rounded-full hover:bg-gray-100 transition-colors duration-150"
                                     title="Favorite Recipe">
                                 <svg v-if="recipe && userFavorites.includes(recipe.id)" xmlns="http://www.w3.org/2000/svg"
@@ -224,7 +224,7 @@ onMounted(async () => {
                                           d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>
                                 </svg>
                             </button>
-                            <button v-if="recipe && recipe.author && recipe.author.userId == userId" @click="editRecipe"
+                            <button type="button" v-if="recipe && recipe.author && recipe.author.userId === userId" @click="editRecipe"
                                     class="p-2 rounded-full hover:bg-gray-100 transition-colors duration-150"
                                     title="Edit Recipe">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5"
@@ -234,7 +234,7 @@ onMounted(async () => {
                                           d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/>
                                 </svg>
                             </button>
-                            <button v-if="recipe && recipe.author && recipe.author.userId == userId" @click="deleteRecipe"
+                            <button type="button" v-if="recipe && recipe.author && recipe.author.userId === userId" @click="deleteRecipe"
                                     class="p-2 rounded-full hover:bg-gray-100 transition-colors duration-150"
                                     title="Delete Recipe">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5"
@@ -255,7 +255,7 @@ onMounted(async () => {
                     <!-- Action Buttons for Mobile -->
                     <div class="block md:hidden mb-4">
                         <div class="flex items-center justify-start space-x-1">
-                            <button @click="clickFavoriteRecipe"
+                            <button type="button" @click="clickFavoriteRecipe"
                                     class="inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50 transition-colors duration-150"
                                     :class="recipe && userFavorites.includes(recipe.id) ? 'text-green-700 border-green-300' : 'text-gray-700'">
                                 <svg v-if="recipe && userFavorites.includes(recipe.id)" xmlns="http://www.w3.org/2000/svg"
@@ -273,7 +273,7 @@ onMounted(async () => {
                                 <span v-if="recipe && userFavorites.includes(recipe.id)">Favorited</span>
                                 <span v-else>Favorite</span>
                             </button>
-                            <button v-if="recipe && recipe.author && recipe.author.userId == userId" @click="editRecipe"
+                            <button type="button" v-if="recipe && recipe.author && recipe.author.userId === userId" @click="editRecipe"
                                     class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 transition-colors duration-150">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5"
                                      stroke="currentColor"
@@ -283,7 +283,7 @@ onMounted(async () => {
                                 </svg>
                                 Edit
                             </button>
-                            <button v-if="recipe && recipe.author && recipe.author.userId == userId" @click="deleteRecipe"
+                            <button type="button" v-if="recipe && recipe.author && recipe.author.userId === userId" @click="deleteRecipe"
                                     class="inline-flex items-center px-3 py-2 text-sm font-medium text-red-700 rounded-lg border border-red-300 bg-white hover:bg-red-50 transition-colors duration-150">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5"
                                      stroke="currentColor"
@@ -310,7 +310,7 @@ onMounted(async () => {
                                 </svg>
                             </span>
                             <span v-if="!recipe.author">Anonymous</span>
-                            <span v-else-if="recipe.author.userId == userId">{{ recipe.author.username }} (Me)</span>
+                            <span v-else-if="recipe.author.userId === userId">{{ recipe.author.username }} (Me)</span>
                             <span v-else>{{ recipe.author.username }}</span>
                         </div>
                         <div class="flex items-center">

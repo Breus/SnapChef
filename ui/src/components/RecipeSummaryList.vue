@@ -96,7 +96,7 @@ onMounted(() => {
                 <span class="text-2xl font-bold text-white tracking-tight">SnapChef</span>
                 <div>
                     <template v-if="isLoggedIn()">
-                        <button @click="$router.push('/profile')"
+                        <button type="button" @click="$router.push('/profile')"
                                 class="cursor-pointer rounded-md bg-white px-4 py-2 text-sm font-medium text-green-700 shadow hover:bg-green-50 flex items-center">
                             <span class="mr-2">{{ username }}</span>
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
@@ -107,7 +107,7 @@ onMounted(() => {
                         </button>
                     </template>
                     <template v-else>
-                        <button @click="$router.push('/login')"
+                        <button type="button" @click="$router.push('/login')"
                                 class="cursor-pointer rounded-md bg-white px-4 py-2 text-sm font-medium text-green-700 shadow hover:bg-green-50">
                             Log In
                         </button>
@@ -117,7 +117,7 @@ onMounted(() => {
         </div>
         <div class="mx-auto mt-3 md:mt-4 max-w-7xl px-2 sm:px-6 lg:px-8">
             <div class="mb-3 md:mb-5 flex flex-row items-center justify-center space-x-2">
-                <button
+                <button type="button"
                     v-for="option in filterOptions"
                     :key="option.value"
                     :class="[
@@ -168,7 +168,7 @@ onMounted(() => {
                         You have no favorite recipes yet.
                     </h3>
                     <p class="text-gray-600">
-                        <button
+                        <button type="button"
                             @click="filterType = 'ALL'"
                             class="text-green-600 hover:text-green-700 underline cursor-pointer"
                         >
