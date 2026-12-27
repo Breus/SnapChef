@@ -1,37 +1,21 @@
 version: 2
+multi-ecosystem-groups:
+  all-dependencies:
+    schedule:
+      interval: "monthly"
+    assignees:
+      - "Breus"
+      - "EmielBoss"
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "quarterly"
-    assignees:
-      - "Breus"
-      - "EmielBoss"
+    patterns: ["*"]
+    multi-ecosystem-group: "all-dependencies"
   - package-ecosystem: "gradle"
     directory: "/app"
-    schedule:
-      interval: "quarterly"
-    assignees:
-      - "Breus"
-      - "EmielBoss"
-    groups:
-      dependencies-backend-production:
-        dependency-type: "production"
-        patterns: ["*"]
-      dependencies-backend-development:
-        dependency-type: "development"
-        patterns: ["*"]
+    patterns: ["*"]
+    multi-ecosystem-group: "all-dependencies"
   - package-ecosystem: "npm"
     directory: "/ui"
-    schedule:
-      interval: "quarterly"
-    assignees:
-      - "Breus"
-      - "EmielBoss"
-    groups:
-      dependencies-frontend-production:
-        dependency-type: "production"
-        patterns: ["*"]
-      dependencies-frontend-development:
-        dependency-type: "development"
-        patterns: ["*"]
+    patterns: ["*"]
+    multi-ecosystem-group: "all-dependencies"
