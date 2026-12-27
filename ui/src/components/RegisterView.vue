@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import {ref} from "vue";
+import {nextTick, ref} from "vue";
 import {useRouter} from "vue-router";
 import {HttpError} from "../api/httpClient.ts";
+import type {ConstraintViolationResponseBody} from "../models/dto/ConstraintViolationResponseBody.ts";
 import type {ErrorResponseBody} from "../models/dto/ErrorResponseBody.ts";
 import {submitLogin, submitRegistration} from "../api/userAuthenticationApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
@@ -16,51 +17,80 @@ function isErrorResponse(obj: unknown): obj is ErrorResponseBody {
     return typeof o.title === "string" && typeof o.detail === "string" && typeof o.status === "number";
 }
 
+function isConstraintViolationResponse(obj: unknown): obj is ConstraintViolationResponseBody {
+    return typeof obj === "object" && obj !== null && Array.isArray((obj as Record<string, unknown>).violations);
+}
+
+const fieldLabels: Record<string, string> = {
+    username: "Username",
+    emailAddress: "E-mail",
+    password: "Password",
+};
+
+function describeViolations(response: ConstraintViolationResponseBody): string {
+    return response.violations
+        .map(({field, message}) => {
+            const fieldName = field.split(".").pop() ?? field;
+            return `${fieldLabels[fieldName] ?? fieldName}: ${message}.`;
+        })
+        .join(" ");
+}
+
 const username = ref("");
 const emailAddress = ref("");
 const password = ref("");
 const confirmPassword = ref("");
 
 const error = ref<string | null>(null);
+const errorBox = ref<HTMLElement | null>(null);
 const isSubmitting = ref(false);
 
 const submitForm = async () => {
     isSubmitting.value = true;
     try {
-        if (!username.value.trim()) {
-            throw new Error("The username field is required.");
-        }
-        if (username.value.length < 3) {
-            throw new Error("The username must contain at least 3 characters.");
-        }
-        if (!emailAddress.value.trim()) {
-            throw new Error("The email address field is required.");
-        }
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(emailAddress.value.trim())) {
-            throw new Error("The email address you entered is not valid.");
-        }
-        if (password.value !== confirmPassword.value) {
-            throw new Error("The passwords you entered do not match.");
-        }
-        if (!password.value.trim()) {
-            throw new Error("The password field is required.");
-        }
-        if (password.value.length < 8) {
-            throw new Error("The password must contain at least 8 characters.");
-        }
-        if (!/[A-Z]/.test(password.value)) {
-            throw new Error("The password must contain at least one uppercase letter.");
-        }
-        if (!/[a-z]/.test(password.value)) {
-            throw new Error("The password must contain at least one lowercase letter.");
-        }
-
         const registerData = {
             username: username.value.trim(),
             emailAddress: emailAddress.value.trim(),
             password: password.value.trim(),
         };
+        if (!registerData.username) {
+            throw new Error("The username field is required.");
+        }
+        if (registerData.username.length < 3) {
+            throw new Error("The username must contain at least 3 characters.");
+        }
+        if (registerData.username.length > 50) {
+            throw new Error("The username can contain at most 50 characters.");
+        }
+        if (!registerData.emailAddress) {
+            throw new Error("The email address field is required.");
+        }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(registerData.emailAddress)) {
+            throw new Error("The email address you entered is not valid.");
+        }
+        if (registerData.emailAddress.length > 100) {
+            throw new Error("The email address can contain at most 100 characters.");
+        }
+        if (password.value !== confirmPassword.value) {
+            throw new Error("The passwords you entered do not match.");
+        }
+        if (!registerData.password) {
+            throw new Error("The password field is required.");
+        }
+        if (registerData.password.length < 8) {
+            throw new Error("The password must contain at least 8 characters, not counting spaces at the start or end.");
+        }
+        if (registerData.password.length > 200) {
+            throw new Error("The password can contain at most 200 characters.");
+        }
+        if (!/[A-Z]/.test(registerData.password)) {
+            throw new Error("The password must contain at least one uppercase letter.");
+        }
+        if (!/[a-z]/.test(registerData.password)) {
+            throw new Error("The password must contain at least one lowercase letter.");
+        }
+
         await submitRegistration(registerData);
         let authDetails = await submitLogin(registerData.emailAddress, registerData.password);
         login(authDetails.userId, authDetails.username, authDetails.accessToken, authDetails.expiresInSeconds, authDetails.refreshToken, authDetails.refreshExpiresInSeconds);
@@ -68,12 +98,16 @@ const submitForm = async () => {
     } catch (err) {
         if (err instanceof HttpError && isErrorResponse(err.data)) {
             error.value = err.data.detail ? `${err.data.title} ${err.data.detail}` : err.data.title;
+        } else if (err instanceof HttpError && isConstraintViolationResponse(err.data)) {
+            error.value = describeViolations(err.data);
         } else if (err instanceof Error) {
             error.value = err.message;
         } else {
             error.value = "An unexpected error occurred.";
         }
-        console.warn("Error while logging in:", err);
+        console.warn("Error while registering:", err);
+        await nextTick();
+        errorBox.value?.scrollIntoView({block: "center"});
     } finally {
         isSubmitting.value = false;
     }
@@ -96,7 +130,7 @@ const submitForm = async () => {
                 <h2 class="text-md md:text-lg mt-2 text-gray-600">Add your recipes, save your favorites, and build your personal
                     recipe book!</h2>
             </div>
-            <div v-if="error" class="mb-6 rounded-md bg-red-50 p-4">
+            <div v-if="error" ref="errorBox" role="alert" class="mb-6 rounded-md bg-red-50 p-4">
                 <div class="flex">
                     <div class="flex-shrink-0">
                         <svg class="h-5 w-5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
