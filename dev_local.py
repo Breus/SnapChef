@@ -51,7 +51,7 @@ def verify_local_setup_completed():
 def start_docker_compose():
     print("Starting Docker Compose...")
     try:
-        subprocess.run(["docker", "compose", "-f", "docker-compose-local-dev.yml", "-f", "docker-compose.override.yml", "up", "-d"], check=True)
+        subprocess.run(["docker", "compose", "-f", "docker-compose-local-dev.yml", "-f", "docker-compose.override.yml", "up", "-d", "--wait"], check=True)
     except subprocess.CalledProcessError as exception:
         print(f"Failed to start Docker Compose: {exception}")
         sys.exit(1)

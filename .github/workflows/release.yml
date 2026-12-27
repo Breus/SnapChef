@@ -98,7 +98,12 @@ jobs:
               networks: [snapchef]
               restart: unless-stopped
               volumes:
-                - pg_data:/var/lib/postgresql/data
+                - pg_data:/var/lib/postgresql
+              healthcheck:
+                test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U quarkus_user -d recipe_book"]
+                interval: 2s
+                timeout: 3s
+                retries: 60
             quarkus:
               image: ${{ env.GHCR_REPO }}/backend:${{ env.VERSION }}
               environment:
@@ -112,13 +117,13 @@ jobs:
               volumes:
                 - /opt/snapchef/keys:/keys:ro
               depends_on:
-                - postgres
+                postgres:
+                  condition: service_healthy
           networks:
             snapchef:
           volumes:
             pg_data:
-              name: snapchef_pg_data
-              external: true
+              name: snapchef_postgres_data
           EOF
 
       - name: Attach docker-compose file to release
@@ -149,4 +154,4 @@ jobs:
             docker pull ${{ env.GHCR_REPO }}/postgres:${{ env.VERSION }}
             docker pull ${{ env.GHCR_REPO }}/backend:${{ env.VERSION }}
             docker compose -p snapchef -f docker-compose.prod.yml down --remove-orphans || true
-            docker compose -p snapchef -f docker-compose.prod.yml up -d --pull always
+            docker compose -p snapchef -f docker-compose.prod.yml up -d --wait --pull always

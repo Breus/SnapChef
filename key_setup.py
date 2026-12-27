@@ -32,7 +32,7 @@ def generate_rsa_key_pair_for_local_dev() -> None:
 
 def ensure_repo_root() -> bool:
     """Check if the script is being run from the repository root directory."""
-    return Path(".git").is_dir() and Path("app").is_dir()
+    return Path(".git").exists() and Path("app").is_dir()
 
 
 if __name__ == "__main__":

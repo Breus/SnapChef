@@ -51,6 +51,19 @@ Once the development environment is running, you can access the application via:
 * [http://localhost:5173](http://localhost:5173) (frontend SPA)
 * [http://localhost:8081](http://localhost:8081) (backend API)
 
+### Demo accounts
+
+The development database contains demo recipes and users. Log in with `robert@example.com` (admin) or
+`chef@example.com` (regular user), both with password `password123`.
+
+### Resetting the database
+
+Data is kept between runs. To start again with only the demo data, stop the environment and run:
+
+```bash
+docker compose -f docker-compose-local-dev.yml down -v
+```
+
 ## Building for Production
 
 To build the entire application for production, run the following command:

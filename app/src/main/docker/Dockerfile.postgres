@@ -1,4 +1,4 @@
-FROM postgres:18-alpine
+FROM postgres:19-alpine
 
 ARG POSTGRES_USER=quarkus_user
 ARG POSTGRES_DB=recipe_book
