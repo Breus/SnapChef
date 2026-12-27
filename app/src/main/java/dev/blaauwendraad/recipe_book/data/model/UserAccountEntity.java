@@ -34,6 +34,9 @@ public class UserAccountEntity extends PanacheEntityBase {
     @SuppressWarnings("NullAway.Init")
     public String emailAddress;
 
+    @Column(name = "email_verified", nullable = false)
+    public boolean emailVerified;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "user_account_role",

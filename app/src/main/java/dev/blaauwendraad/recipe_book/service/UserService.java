@@ -3,6 +3,8 @@ package dev.blaauwendraad.recipe_book.service;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
 import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
+import dev.blaauwendraad.recipe_book.service.exception.EmailConfirmationException;
+import dev.blaauwendraad.recipe_book.service.exception.EmailException;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
 import io.quarkus.elytron.security.common.BcryptUtil;
@@ -15,11 +17,16 @@ import jakarta.ws.rs.NotFoundException;
 public class UserService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final EmailConfirmationService emailConfirmationService;
 
     @Inject
-    public UserService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository) {
+    public UserService(
+            UserRepository userRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            EmailConfirmationService emailConfirmationService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.emailConfirmationService = emailConfirmationService;
     }
 
     public UserAccount getUser(Long userId) {
@@ -30,8 +37,9 @@ public class UserService {
         return UserAccountConverter.toUserAccount(userAccountEntity);
     }
 
-    @Transactional
-    public void updateEmail(Long userId, String newEmail, String currentPassword) throws UserAuthenticationException {
+    /** Sends a code to the new email address, which replaces the current one once {@link #confirmEmail} is called. */
+    public void updateEmail(Long userId, String newEmail, String currentPassword)
+            throws UserAuthenticationException, EmailException {
         UserAccountEntity userAccountEntity = userRepository.findById(userId);
         if (userAccountEntity == null) {
             throw new NotFoundException("User with given userId does not exist");
@@ -40,11 +48,21 @@ public class UserService {
             throw new UserAuthenticationException("Invalid password provided.");
         }
         UserAccountEntity existingUserWithSameEmail = userRepository.findByEmail(newEmail);
-        if (existingUserWithSameEmail != null && !existingUserWithSameEmail.id.equals(userId)) {
+        if (existingUserWithSameEmail != null
+                && existingUserWithSameEmail.emailVerified
+                && !existingUserWithSameEmail.id.equals(userId)) {
             throw new UserAuthenticationException("The provided new email address is already in use.");
         }
-        userAccountEntity.emailAddress = newEmail;
-        userRepository.persist(userAccountEntity);
+        emailConfirmationService.sendCode(userId, newEmail);
+    }
+
+    @Transactional
+    public void confirmEmail(Long userId, String code) throws EmailConfirmationException {
+        UserAccountEntity userAccountEntity = userRepository.findById(userId);
+        if (userAccountEntity == null) {
+            throw new NotFoundException("User with given userId does not exist");
+        }
+        emailConfirmationService.confirm(userAccountEntity, code);
     }
 
     /**

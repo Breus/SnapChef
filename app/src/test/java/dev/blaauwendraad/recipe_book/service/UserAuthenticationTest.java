@@ -35,7 +35,8 @@ class UserAuthenticationTest {
     void setUp() {
         userRepository = Mockito.mock(UserRepository.class);
         refreshTokenRepository = Mockito.mock(RefreshTokenRepository.class);
-        userAuthenticationService = new UserAuthenticationService(userRepository, refreshTokenRepository);
+        userAuthenticationService = new UserAuthenticationService(
+                userRepository, refreshTokenRepository, Mockito.mock(EmailConfirmationService.class));
     }
 
     @Test
@@ -65,7 +66,7 @@ class UserAuthenticationTest {
     }
 
     @Test
-    void login() throws UserAuthenticationException {
+    void login() throws Exception {
         // Given
         var USER_EMAIL = "breus-test@example.com";
         var REFRESH_TOKEN = "refresh-test-token";
@@ -149,6 +150,7 @@ class UserAuthenticationTest {
         userAccountEntity.username = username;
         userAccountEntity.emailAddress = emailAddress;
         userAccountEntity.passwordHash = BcryptUtil.bcryptHash(TEST_PASSWORD);
+        userAccountEntity.emailVerified = true;
         userAccountEntity.roles = Set.of();
         return userAccountEntity;
     }

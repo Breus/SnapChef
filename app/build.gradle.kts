@@ -27,6 +27,7 @@ dependencies {
     implementation(libs.quarkus.jdbc.postgresql)
     implementation(libs.quarkus.quinoa)
     implementation(libs.quarkus.rest)
+    implementation(libs.quarkus.rest.client.jackson)
     implementation(libs.quarkus.rest.jackson)
     implementation(libs.quarkus.smallrye.jwt)
 

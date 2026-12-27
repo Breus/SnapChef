@@ -4,16 +4,11 @@ import { useRouter } from "vue-router";
 import { useAuth } from "../auth/useAuth.ts";
 import { HttpError } from "../api/httpClient.ts";
 import { submitLogin } from "../api/userAuthenticationApi.ts";
-import type { ErrorResponseBody } from "../models/dto/ErrorResponseBody.ts";
+import { describeError } from "../api/describeError.ts";
+import ConfirmEmail from "./ConfirmEmail.vue";
 
 const router = useRouter();
 const {login} = useAuth();
-
-function isErrorResponse(obj: unknown): obj is ErrorResponseBody {
-    if (typeof obj !== "object" || obj === null) return false;
-    const o = obj as Record<string, unknown>;
-    return typeof o.title === "string" && typeof o.detail === "string" && typeof o.status === "number";
-}
 
 // Form data
 const emailaddress = ref("");
@@ -22,6 +17,7 @@ const password = ref("");
 // Form state
 const error = ref<string | null>(null);
 const isSubmitting = ref(false);
+const credentialsToConfirm = ref<{ emailAddress: string; password: string } | null>(null);
 
 const submitForm = async () => {
     try {
@@ -42,12 +38,14 @@ const submitForm = async () => {
         // Navigate back to the homepage after successful login
         router.push("/");
     } catch (err) {
-        if (err instanceof HttpError && isErrorResponse(err.data)) {
-            error.value = err.data.detail ? `${err.data.title} ${err.data.detail}` : err.data.title;
-        } else if (err instanceof Error) {
-            error.value = err.message;
+        if (err instanceof HttpError && err.status === 403) {
+            credentialsToConfirm.value = {
+                emailAddress: emailaddress.value.trim(),
+                password: password.value.trim(),
+            };
+            error.value = null;
         } else {
-            error.value = "An unexpected error occurred.";
+            error.value = describeError(err);
         }
         console.warn("Error while logging in:", err);
     } finally {
@@ -86,7 +84,8 @@ const submitForm = async () => {
                 </div>
             </div>
 
-            <form @submit.prevent="submitForm" class="overflow-hidden rounded-lg bg-white shadow-lg">
+            <ConfirmEmail v-if="credentialsToConfirm" v-bind="credentialsToConfirm"/>
+            <form v-else @submit.prevent="submitForm" class="overflow-hidden rounded-lg bg-white shadow-lg">
                 <div class="p-6">
                     <div class="mb-8">
                         <div class="mb-4">
