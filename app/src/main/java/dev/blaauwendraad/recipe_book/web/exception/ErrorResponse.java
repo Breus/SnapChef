@@ -6,4 +6,5 @@ package dev.blaauwendraad.recipe_book.web.exception;
  */
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-public record ErrorResponse(String title, String detail, @JsonProperty("status") int httpStatusCode) {}
+public record ErrorResponse(
+        String title, String detail, @JsonProperty("status") int httpStatusCode) {}

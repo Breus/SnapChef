@@ -1,14 +1,14 @@
 [versions]
-assertj = "3.27.6"
-errorprone = "2.46.0"
-errorprone-plugin = "4.4.0"
-mockito-junit = "5.21.0"
-nullaway = "0.12.15"
-palantir-java-format = "2.73.0"
-quarkus = "3.31.1"
-quarkus-quinoa = "2.7.1"
-rest-assured = "6.0.0"
-testcontainers = "1.21.4"
+assertj = "3.27.7"
+errorprone = "2.54.0"
+errorprone-plugin = "5.2.0"
+mockito-junit = "5.25.0"
+nullaway = "0.14.4"
+palantir-java-format = "2.103.0"
+quarkus = "4.0.2"
+quarkus-quinoa = "4.0.1"
+rest-assured = "7.0.1"
+testcontainers = "2.0.5"
 
 [libraries]
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
@@ -28,9 +28,9 @@ quarkus-rest-jackson = { module = "io.quarkus:quarkus-rest-jackson", version.ref
 quarkus-smallrye-jwt = { group = "io.quarkus", name = "quarkus-smallrye-jwt", version.ref = "quarkus" }
 restassured = { module = "io.rest-assured:rest-assured", version.ref = "rest-assured" }
 testcontainers = { module = "org.testcontainers:testcontainers", version.ref = "testcontainers" }
-testcontainers-postgresql = { module = "org.testcontainers:postgresql", version.ref = "testcontainers" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql", version.ref = "testcontainers" }
 
 [plugins]
 errorprone = { id = "net.ltgt.errorprone", version.ref = "errorprone-plugin" }
 quarkus = { id = "io.quarkus", version.ref = "quarkus" }
-spotless = { id = "com.diffplug.spotless", version = "8.1.0" }
+spotless = { id = "com.diffplug.spotless", version = "8.12.0" }
