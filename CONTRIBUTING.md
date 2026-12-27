@@ -7,7 +7,7 @@
 Ensure you have the following tools installed:
 
 * [Docker Desktop](https://docs.docker.com/get-docker/) - For running the PostgreSQL database
-* [Java 21 JDK](https://www.oracle.com/java/technologies/downloads/#java21) - For the backend Quarkus application
+* [Temurin 25 JDK](https://adoptium.net/temurin/releases/?version=25) - For the backend Quarkus application
 * [Node.js](https://nodejs.org/en/download/) - For frontend development (version 22 or higher)
 * [pnpm](https://pnpm.io/installation) - For frontend package management
 * [Python 3.13](https://www.python.org/downloads/) - For local development scripts
