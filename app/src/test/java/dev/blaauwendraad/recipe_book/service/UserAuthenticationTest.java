@@ -4,6 +4,7 @@ import dev.blaauwendraad.recipe_book.data.model.RefreshTokenEntity;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
 import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
+import dev.blaauwendraad.recipe_book.service.exception.AccessTokenRefreshException;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
 import dev.blaauwendraad.recipe_book.service.exception.UserRegistrationValidationException;
 import dev.blaauwendraad.recipe_book.service.model.AuthenticationDetails;
@@ -89,9 +90,54 @@ class UserAuthenticationTest {
         Assertions.assertThat(authenticationDetails.refreshToken()).isEqualTo(REFRESH_TOKEN);
     }
 
+    @Test
+    void loginFailsWithSameErrorForUnknownEmailAddressAndWrongPassword() {
+        // Given
+        var knownEmailAddress = "known@example.com";
+        var unknownEmailAddress = "unknown@example.com";
+        Mockito.when(userRepository.findByEmail(unknownEmailAddress)).thenReturn(null);
+        Mockito.when(userRepository.findByEmail(knownEmailAddress))
+                .thenReturn(createUserAccountEntity("known", knownEmailAddress));
+
+        // When, Then
+        Assertions.assertThatThrownBy(() -> userAuthenticationService.login(unknownEmailAddress, TEST_PASSWORD))
+                .isInstanceOf(UserAuthenticationException.class)
+                .hasFieldOrPropertyWithValue("detailMessage", "Invalid email address or password.");
+        Assertions.assertThatThrownBy(() -> userAuthenticationService.login(knownEmailAddress, "WrongPassword123"))
+                .isInstanceOf(UserAuthenticationException.class)
+                .hasFieldOrPropertyWithValue("detailMessage", "Invalid email address or password.");
+    }
+
+    @Test
+    void refreshAccessTokenSucceedsBeforeExpiry() throws AccessTokenRefreshException {
+        // Given
+        var refreshTokenEntity = createRefreshTokenEntity(createUserAccountEntity("user", "user@example.com"), "token");
+        Mockito.when(refreshTokenRepository.findByToken("token")).thenReturn(refreshTokenEntity);
+
+        // When, Then
+        Assertions.assertThat(
+                        userAuthenticationService.refreshAccessToken("token").accessToken())
+                .isNotBlank();
+    }
+
+    @Test
+    void refreshAccessTokenFailsAfterExpiry() {
+        // Given
+        var refreshTokenEntity = createRefreshTokenEntity(createUserAccountEntity("user", "user@example.com"), "token");
+        refreshTokenEntity.expiresAt = Instant.now().minusSeconds(1);
+        Mockito.when(refreshTokenRepository.findByToken("token")).thenReturn(refreshTokenEntity);
+
+        // When, Then
+        Assertions.assertThatThrownBy(() -> userAuthenticationService.refreshAccessToken("token"))
+                .isInstanceOf(AccessTokenRefreshException.class)
+                .hasFieldOrPropertyWithValue("detailMessage", "Expired refresh token provided.");
+    }
+
     private RefreshTokenEntity createRefreshTokenEntity(UserAccountEntity userAccountEntity, String token) {
         var refreshTokenEntity = new RefreshTokenEntity();
         refreshTokenEntity.userId = userAccountEntity.id;
+        refreshTokenEntity.user = userAccountEntity;
+        refreshTokenEntity.valid = true;
         refreshTokenEntity.token = token;
         refreshTokenEntity.expiresAt = Instant.now().plusSeconds(3600);
         return refreshTokenEntity;
