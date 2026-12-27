@@ -122,7 +122,9 @@ class FetchHttpClient implements HttpClient {
                 throw new HttpError<object | string | ErrorResponseBody>(
                     response.status,
                     response.statusText,
-                    `Request failed: ${response.status} ${response.statusText}`,
+                    response.status === 429
+                        ? "Too many attempts, please try again later."
+                        : `Request failed: ${response.status} ${response.statusText}`,
                     responseData,
                 );
             }
