@@ -153,7 +153,7 @@ onMounted(() => {
             <!-- Recipe Grid -->
             <div v-else-if="!showLoading && recipeSummaries.length > 0"
                  class="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
-                <AddRecipeCard v-if="filterType !== 'FAVORITES'" :isLoggedIn="!!username"/>
+                <AddRecipeCard v-if="filterType !== 'FAVORITES'"/>
                 <div v-for="recipeSummary in recipeSummaries" :key="recipeSummary.id"
                      class="flex h-full flex-col overflow-hidden rounded-lg bg-white shadow-md transition-shadow duration-300 hover:shadow-lg">
                     <RecipeSummaryComponent :recipeSummary="recipeSummary"/>

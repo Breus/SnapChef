@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { useAuth } from "../auth/useAuth.ts";
 import CreateRecipe from "../components/CreateRecipe.vue";
 import Login from "../components/LoginView.vue";
 import Register from "../components/RegisterView.vue";
@@ -22,11 +23,13 @@ const routes = [
         component: CreateRecipe,
         name: "CreateRecipe",
         path: "/recipe/create",
+        meta: { requiresLogin: true },
     },
     {
         component: CreateRecipe,
         name: "EditRecipe",
         path: "/recipe/:id/edit",
+        meta: { requiresLogin: true },
     },
     {
         component: Login,
@@ -48,6 +51,12 @@ const routes = [
 const router = createRouter({
     history: createWebHistory(),
     routes,
+});
+
+router.beforeEach((to) => {
+    if (to.meta.requiresLogin && !useAuth().isLoggedIn()) {
+        return { path: "/login", query: { next: to.fullPath } };
+    }
 });
 
 export default router;

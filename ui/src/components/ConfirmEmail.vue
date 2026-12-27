@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import {ref} from "vue";
-import {useRouter} from "vue-router";
 import {describeError} from "../api/describeError.ts";
 import {resendConfirmationCode, submitConfirmationCode} from "../api/userAuthenticationApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
+import {useNextPage} from "../router/useNextPage.ts";
 
 const props = defineProps<{ emailAddress: string; password: string }>();
 
 const {login} = useAuth();
-const router = useRouter();
+const openNextPage = useNextPage();
 
 const code = ref("");
 const error = ref<string | null>(null);
@@ -31,7 +31,7 @@ const run = async (action: () => Promise<void>) => {
 const submitCode = () => run(async () => {
     const authDetails = await submitConfirmationCode(props.emailAddress, props.password, code.value.trim());
     login(authDetails.userId, authDetails.username, authDetails.accessToken, authDetails.expiresInSeconds, authDetails.refreshToken, authDetails.refreshExpiresInSeconds);
-    router.push("/");
+    await openNextPage();
 });
 
 const requestNewCode = () => run(async () => {

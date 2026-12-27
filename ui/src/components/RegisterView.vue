@@ -151,7 +151,7 @@ const submitForm = async () => {
                     <div class="hidden sm:flex sm:justify-between sm:items-center">
                         <div>
                             <span class="text-sm text-gray-600">Already have an account?</span>
-                            <button type="button" @click="$router.push('/login')"
+                            <button type="button" @click="$router.push({path: '/login', query: $route.query})"
                                     class="ml-2 text-sm font-medium text-green-600 hover:text-green-700">
                                 Login here
                             </button>
@@ -184,7 +184,7 @@ const submitForm = async () => {
                         </div>
                         <div class="text-center mt-2">
                             <span class="text-sm text-gray-600">Already have an account?</span>
-                            <button type="button" @click="$router.push('/login')"
+                            <button type="button" @click="$router.push({path: '/login', query: $route.query})"
                                     class="ml-2 text-sm font-medium text-green-600 hover:text-green-700">
                                 Login here
                             </button>

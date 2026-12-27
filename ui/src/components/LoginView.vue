@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { useRouter } from "vue-router";
 import { useAuth } from "../auth/useAuth.ts";
+import { useNextPage } from "../router/useNextPage.ts";
 import { HttpError } from "../api/httpClient.ts";
 import { submitLogin } from "../api/userAuthenticationApi.ts";
 import { describeError } from "../api/describeError.ts";
 import ConfirmEmail from "./ConfirmEmail.vue";
 
-const router = useRouter();
+const openNextPage = useNextPage();
 const {login} = useAuth();
 
 // Form data
@@ -35,8 +35,7 @@ const submitForm = async () => {
 
         let authDetails = await submitLogin(emailaddress.value.trim(), password.value.trim());
         login(authDetails.userId, authDetails.username, authDetails.accessToken, authDetails.expiresInSeconds, authDetails.refreshToken, authDetails.refreshExpiresInSeconds);
-        // Navigate back to the homepage after successful login
-        router.push("/");
+        await openNextPage();
     } catch (err) {
         if (err instanceof HttpError && err.status === 403) {
             credentialsToConfirm.value = {
@@ -110,7 +109,7 @@ const submitForm = async () => {
                     <div class="hidden sm:flex sm:justify-between sm:items-center">
                         <div>
                             <span class="text-sm text-gray-600">Don't have an account?</span>
-                            <button type="button" @click="$router.push('/register')"
+                            <button type="button" @click="$router.push({path: '/register', query: $route.query})"
                                     class="ml-2 text-sm font-medium text-green-600 hover:text-green-700">
                                 Register now
                             </button>
@@ -143,7 +142,7 @@ const submitForm = async () => {
                         </div>
                         <div class="text-center mt-2">
                             <span class="text-sm text-gray-600">Don't have an account?</span>
-                            <button type="button" @click="$router.push('/register')"
+                            <button type="button" @click="$router.push({path: '/register', query: $route.query})"
                                     class="ml-2 text-sm font-medium text-green-600 hover:text-green-700">
                                 Register now
                             </button>

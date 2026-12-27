@@ -9,7 +9,7 @@ export default interface Recipe {
     numServings: number;
     preparationTime: PreparationTime;
     author: {
-        userId: number;
+        userId: string;
         username: string;
     };
     ingredients: Ingredient[];
