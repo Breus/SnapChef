@@ -101,6 +101,14 @@ public class UserAuthenticationService {
         return new RefreshTokenResponse(newAccessToken, AUTH_TOKEN_EXPIRY_DURATION.toSeconds());
     }
 
+    /**
+     * Revokes the provided refresh token. Access tokens that were already issued stay valid until they expire.
+     * @param refreshToken the refresh token to revoke, ignored if it is unknown
+     */
+    public void logout(String refreshToken) {
+        refreshTokenRepository.revokeByToken(refreshToken);
+    }
+
     private String createAccessToken(UserAccount userAccount) {
         return Jwt.issuer("https://snapchef.blaauwendraad.dev")
                 .upn(userAccount.id().toString())

@@ -1,6 +1,7 @@
 package dev.blaauwendraad.recipe_book.service;
 
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
@@ -20,6 +21,7 @@ class UserServiceTest {
     private static final String TEST_USER = "testuser";
     private static final String TEST_PASSWORD = "Password123";
     private UserRepository userRepository;
+    private RefreshTokenRepository refreshTokenRepository;
     private UserService userService;
 
     @BeforeAll
@@ -30,7 +32,8 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         userRepository = Mockito.mock(UserRepository.class);
-        userService = new UserService(userRepository);
+        refreshTokenRepository = Mockito.mock(RefreshTokenRepository.class);
+        userService = new UserService(userRepository, refreshTokenRepository);
     }
 
     @Test
@@ -121,6 +124,7 @@ class UserServiceTest {
         Mockito.verify(userRepository).persist(userAccountEntity);
         Assertions.assertThat(BcryptUtil.matches(NEW_PASSWORD, userAccountEntity.passwordHash))
                 .isTrue();
+        Mockito.verify(refreshTokenRepository).revokeAllOfUser(1L);
     }
 
     @Test

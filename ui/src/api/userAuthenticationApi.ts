@@ -24,6 +24,13 @@ export const submitLogin = async (emailAddress: string, password: string): Promi
 };
 
 /**
+ * Revokes the refresh token on the server, so it cannot be used for new access tokens.
+ */
+export const submitLogout = async (refreshToken: string): Promise<void> => {
+    await post("/users/authn/logout", {refreshToken});
+};
+
+/**
  * Refresh the access token using a refresh token
  * @param refreshToken The refresh token to use
  * @returns RefreshTokenResponse with the new access token and expiry time

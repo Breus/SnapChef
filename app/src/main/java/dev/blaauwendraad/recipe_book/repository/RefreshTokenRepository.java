@@ -15,6 +15,16 @@ public class RefreshTokenRepository implements PanacheRepository<RefreshTokenEnt
     }
 
     @Transactional
+    public void revokeByToken(String token) {
+        update("valid = false where token = ?1", token);
+    }
+
+    @Transactional
+    public void revokeAllOfUser(Long userId) {
+        update("valid = false where userId = ?1", userId);
+    }
+
+    @Transactional
     public RefreshTokenEntity addRefreshToken(UserAccountEntity userAccountEntity, String token, Instant expiresAt) {
         RefreshTokenEntity refreshTokenEntity = new RefreshTokenEntity();
         refreshTokenEntity.user = userAccountEntity;

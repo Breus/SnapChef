@@ -59,6 +59,13 @@ public class UserAuthenticationResource {
 
     @POST
     @PermitAll
+    @Path("/logout")
+    public void logout(@Valid @NotNull RefreshTokenRequest refreshTokenRequest) {
+        userAuthenticationService.logout(refreshTokenRequest.refreshToken());
+    }
+
+    @POST
+    @PermitAll
     @Path("/register")
     public Response register(@Valid @NotNull UserRegistrationRequest registrationRequest)
             throws UserRegistrationException {

@@ -3,9 +3,10 @@ import {useAuth} from "../auth/useAuth";
 import {useRouter} from "vue-router";
 import {onMounted, ref} from "vue";
 import { getUser, updateEmail, updatePassword } from "../api/userAccountApi";
+import { submitLogin, submitLogout } from "../api/userAuthenticationApi";
 import type UserAccount from "../models/domain/UserAccount";
 
-const {username, userId, logout} = useAuth();
+const {username, userId, refreshToken, login, logout} = useAuth();
 const router = useRouter();
 const isLoading = ref<boolean>(true);
 
@@ -49,6 +50,9 @@ const fetchUserEmail = async () => {
 };
 
 const handleLogout = () => {
+    if (refreshToken.value) {
+        submitLogout(refreshToken.value).catch((error) => console.error("Failed to revoke refresh token:", error));
+    }
     logout();
     router.push("/");
 };
@@ -86,6 +90,17 @@ const submitEmailUpdate = async () => {
     }
 };
 
+// Changing the password ends all sessions, so this device needs a new one.
+const startNewSession = async (newPassword: string) => {
+    try {
+        const authDetails = await submitLogin(emailData.value.currentEmail, newPassword);
+        login(authDetails.userId, authDetails.username, authDetails.accessToken, authDetails.expiresInSeconds, authDetails.refreshToken, authDetails.refreshExpiresInSeconds);
+    } catch {
+        logout();
+        router.push("/login");
+    }
+};
+
 const submitPasswordUpdate = async () => {
     passwordSuccess.value = false;
 
@@ -113,6 +128,7 @@ const submitPasswordUpdate = async () => {
     
     try {
         await updatePassword(userId.value, passwordData.value.currentPassword, passwordData.value.newPassword);
+        await startNewSession(passwordData.value.newPassword);
         passwordSuccess.value = true;
         passwordError.value = null;
         passwordData.value.currentPassword = '';
