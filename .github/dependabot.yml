@@ -19,3 +19,7 @@ updates:
     directory: "/ui"
     patterns: ["*"]
     multi-ecosystem-group: "all-dependencies"
+    ignore:
+      # vue-tsc does not support TypeScript 7
+      - dependency-name: "typescript"
+        versions: [">=7"]
