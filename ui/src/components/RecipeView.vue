@@ -8,8 +8,10 @@ import {
     removeRecipeFromUserFavorites
 } from "../api/userFavoriteRecipesApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
+import {HttpError} from "../api/httpClient.ts";
 import type Recipe from "../models/domain/Recipe.ts";
 import {PreparationTime} from "../models/domain/PreparationTime.ts";
+import MessagePage from "./MessagePage.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -19,7 +21,7 @@ const isLoading = ref<boolean>(true);
 const showLoading = ref<boolean>(false);
 let loadingTimer: number | null = null;
 
-const error = ref<string | null>(null);
+const error = ref<"notFound" | "failed" | null>(null);
 const {accessToken, userId} = useAuth();
 const userFavorites = ref<number[]>([]);
 const isOwnRecipe = computed(() => userId.value !== null && recipe.value?.author?.userId === String(userId.value));
@@ -40,7 +42,7 @@ const fetchRecipe = async () => {
         error.value = null;
     } catch (err) {
         console.error("Failed to load recipe:", err);
-        error.value = "Failed to load recipe. Please try again later.";
+        error.value = err instanceof HttpError && err.status === 404 ? "notFound" : "failed";
         recipe.value = null;
     } finally {
         isLoading.value = false;
@@ -92,7 +94,7 @@ const clickFavoriteRecipe = async () => {
 const favoriteRecipe = async (recipeId: number) => {
     try {
         if (!accessToken || accessToken.value === null || !userId || userId.value === null) {
-            router.push("/login");
+            router.push({path: "/login", query: {next: route.fullPath}});
             return;
         }
         userFavorites.value = await addRecipeToUserFavorites(userId.value, recipeId);
@@ -105,7 +107,7 @@ const favoriteRecipe = async (recipeId: number) => {
 const unfavoriteRecipe = async (recipeId: number) => {
     try {
         if (!accessToken || accessToken.value === null || !userId || userId.value === null) {
-            router.push("/login");
+            router.push({path: "/login", query: {next: route.fullPath}});
             return;
         }
         userFavorites.value = await removeRecipeFromUserFavorites(userId.value, recipeId);
@@ -139,7 +141,7 @@ onMounted(async () => {
     <div class="min-h-screen bg-gray-50 py-8">
         <div class="mx-auto max-w-3xl px-2 sm:px-6 lg:px-8">
             <!-- Back Button -->
-            <div class="mb-6">
+            <div v-if="!error" class="mb-6">
                 <button type="button" @click="$router.push('/')"
                         class="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50 cursor-pointer transition-colors duration-150">
                     <svg class="mr-2 h-4 w-4" stroke="currentColor" viewBox="0 0 24 24">
@@ -161,23 +163,15 @@ onMounted(async () => {
                 </p>
             </div>
 
-            <!-- Error State -->
-            <div v-else-if="error" class="py-12 text-center">
-                <div class="mb-4 text-6xl">❌</div>
-                <h3 class="mb-2 text-xl font-medium text-gray-900">Error</h3>
-                <p class="text-gray-600">{{ error }}</p>
-            </div>
-
-            <!-- Recipe Not Found -->
-            <div v-else-if="!isLoading && !recipe" class="py-12 text-center">
-                <div class="mb-4 text-6xl">🔍</div>
-                <h3 class="mb-2 text-xl font-medium text-gray-900">
-                    Recipe not found
-                </h3>
-                <p class="text-gray-600">
-                    The recipe you're looking for doesn't exist.
-                </p>
-            </div>
+            <MessagePage v-else-if="error === 'notFound'" title="This recipe isn't on the menu"
+                         message="It may have been deleted, or the link is incorrect."/>
+            <MessagePage v-else-if="error" title="We couldn't load this recipe"
+                         message="Check your internet connection and try again.">
+                <button type="button" @click="fetchRecipe"
+                        class="min-h-11 cursor-pointer rounded-md bg-green-700 px-6 font-medium text-white shadow-sm hover:bg-green-800">
+                    Try again
+                </button>
+            </MessagePage>
 
             <!--- Delete Recipe Modal -->
             <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center">

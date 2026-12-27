@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import {onMounted, ref, watch} from "vue";
+import {useRouter} from "vue-router";
 import {getAllRecipeSummaries} from "../api/recipeSummaryApi.ts";
 import type RecipeSummary from "../models/domain/RecipeSummary.ts";
 import RecipeSummaryComponent from "./RecipeSummary.vue";
 import AddRecipeCard from "./AddRecipeCard.vue";
 import {useAuth} from "../auth/useAuth.ts";
+import {listIsLoading, listLoaded} from "../router/recipeListPosition.ts";
 
+const router = useRouter();
 const recipeSummaries = ref<RecipeSummary[]>([]);
-const {userId, username, isLoggedIn} = useAuth();
+const {username, isLoggedIn} = useAuth();
 const isLoading = ref<boolean>(true);
 const showLoading = ref<boolean>(false);
 let loadingTimer: number | null = null;
@@ -47,6 +50,15 @@ const filterOptions = [
     }
 ];
 
+const selectFilter = (filter: RecipeFilterType) => {
+    if (filter !== "ALL" && !isLoggedIn()) {
+        localStorage.setItem("filter", filter);
+        router.push("/login");
+        return;
+    }
+    filterType.value = filter;
+};
+
 watch(filterType, () => {
     fetchRecipeSummaries();
     localStorage.setItem("filter", filterType.value);
@@ -80,15 +92,12 @@ const fetchRecipeSummaries = async () => {
     }
 };
 
-onMounted(() => {
-    fetchRecipeSummaries();
+listIsLoading();
+onMounted(async () => {
+    await fetchRecipeSummaries();
+    await listLoaded();
 });
 </script>
-<style scoped>
-/* We need to keep the media query since this isn't easily doable with Tailwind's standard classes */
-
-</style>
-
 <template>
     <div class="min-h-screen bg-gray-50">
         <div class="z-20 w-full bg-green-700 shadow-lg">
@@ -126,7 +135,7 @@ onMounted(() => {
         ? 'bg-green-600 text-white shadow-lg'
         : 'bg-white text-green-700 border border-green-300 hover:bg-green-50',
     ]"
-                    @click="option.value !== 'ALL' && !userId ? $router.push('/login') : filterType = option.value"
+                    @click="selectFilter(option.value)"
                 >
                     <span class="mr-2" v-html="option.icon"></span>
                     {{ isMobile ? shortLabels[option.value] : option.label }}
