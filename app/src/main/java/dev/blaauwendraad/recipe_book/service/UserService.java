@@ -1,6 +1,7 @@
 package dev.blaauwendraad.recipe_book.service;
 
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
@@ -13,10 +14,12 @@ import jakarta.ws.rs.NotFoundException;
 @ApplicationScoped
 public class UserService {
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @Inject
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository) {
         this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     public UserAccount getUser(Long userId) {
@@ -44,6 +47,9 @@ public class UserService {
         userRepository.persist(userAccountEntity);
     }
 
+    /**
+     * Changes the password and revokes all refresh tokens of the user, including the one of the current session.
+     */
     @Transactional
     public void updatePassword(Long userId, String currentPassword, String newPassword)
             throws UserAuthenticationException {
@@ -56,5 +62,6 @@ public class UserService {
         }
         userAccountEntity.passwordHash = BcryptUtil.bcryptHash(newPassword);
         userRepository.persist(userAccountEntity);
+        refreshTokenRepository.revokeAllOfUser(userId);
     }
 }
