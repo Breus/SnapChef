@@ -2,7 +2,7 @@
 import {nextTick, ref, useTemplateRef} from "vue";
 import {useLanguage} from "../i18n/useLanguage.ts";
 import type {ShoppingListItem} from "../models/domain/ShoppingList.ts";
-import {ITEM_MAX_LENGTH} from "../shopping/useShoppingLists.ts";
+import {ITEM_MAX_LENGTH} from "../shopping/useShoppingList.ts";
 import AppIcon from "./AppIcon.vue";
 
 const {messages} = useLanguage();
@@ -43,6 +43,10 @@ const save = (returnFocus: boolean) => {
                    :aria-label="messages.shopping.editItem(item.description)" class="field min-w-0 flex-1"
                    @keydown.esc.prevent="stopEditing(true)" @blur="save(false)"/>
             <button type="submit" class="button button-primary" @mousedown.prevent>{{ messages.form.save }}</button>
+            <button type="button" class="button px-2.5 hover:text-red-700" :aria-label="messages.shopping.removeItem(item.description)"
+                    @mousedown.prevent @click="emit('remove')">
+                <AppIcon name="trash"/>
+            </button>
         </form>
         <template v-else>
             <label class="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-3 pl-4 has-checked:text-muted has-checked:line-through">
@@ -53,10 +57,6 @@ const save = (returnFocus: boolean) => {
             <button ref="editButton" type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted hover:text-ink"
                     :aria-label="messages.shopping.editItem(item.description)" @click="startEditing">
                 <AppIcon name="pencil" class="h-5! w-5!"/>
-            </button>
-            <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted hover:text-red-700"
-                    :aria-label="messages.shopping.removeItem(item.description)" @click="emit('remove')">
-                <AppIcon name="close" class="h-5! w-5!"/>
             </button>
         </template>
     </li>

@@ -5,12 +5,14 @@ import {useRoute} from "vue-router";
 import {useAuth} from "./auth/useAuth.ts";
 import AppIcon from "./components/AppIcon.vue";
 import {useOpenFilter} from "./recipes/useOpenFilter.ts";
+import {useShoppingList} from "./shopping/useShoppingList.ts";
 import {type RecipeFilter, useRecipes} from "./recipes/useRecipes.ts";
 
 const {messages} = useLanguage();
 const route = useRoute();
 const {isLoggedIn} = useAuth();
 const {filter, loadRecipes} = useRecipes();
+const {list} = useShoppingList();
 const openFilter = useOpenFilter();
 
 const isEditing = computed(() => route.name === "CreateRecipe" || route.name === "EditRecipe");
@@ -33,7 +35,12 @@ onMounted(loadRecipes);
              class="sticky bottom-0 z-20 flex border-t border-line bg-surface px-1 pb-[env(safe-area-inset-bottom)] lg:top-0 lg:h-dvh lg:flex-col lg:gap-1 lg:overflow-y-auto lg:border-t-0 lg:border-r lg:p-2">
             <button type="button" :class="itemClass" :aria-current="isShown('ALL')" @click="openFilter('ALL')"><AppIcon name="book"/>{{ messages.menu.recipes }}</button>
             <button type="button" :class="itemClass" :aria-current="isShown('FAVORITES')" @click="openFilter('FAVORITES')"><AppIcon name="heart"/>{{ messages.menu.saved }}</button>
-            <router-link to="/shopping-lists" :class="itemClass" :aria-current="route.path.startsWith('/shopping-lists') ? 'page' : undefined"><AppIcon name="cart"/>{{ messages.menu.shopping }}</router-link>
+            <router-link to="/shopping-list" :class="itemClass">
+                <span class="relative">
+                    <AppIcon name="cart"/>
+                    <span v-if="list?.invitations.length" class="absolute -top-1 -right-1.5 h-3 w-3 rounded-full border-2 border-surface bg-red-700"></span>
+                </span>{{ messages.menu.shopping }}
+            </router-link>
             <router-link to="/recipe/create" :class="itemClass" class="max-sm:hidden lg:order-first lg:mb-2">
                 <span class="flex h-8 w-12 items-center justify-center rounded-full bg-accent text-white"><AppIcon name="plus"/></span>{{ messages.menu.create }}
             </router-link>

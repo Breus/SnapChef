@@ -1,16 +1,13 @@
 package dev.blaauwendraad.recipe_book.service;
 
-import dev.blaauwendraad.recipe_book.data.model.ShoppingListEntity;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
 import dev.blaauwendraad.recipe_book.service.exception.ShoppingListException;
 import dev.blaauwendraad.recipe_book.service.model.ShoppingList;
 import dev.blaauwendraad.recipe_book.service.model.ShoppingListItem;
-import dev.blaauwendraad.recipe_book.service.model.ShoppingListUser;
+import dev.blaauwendraad.recipe_book.service.model.ShoppingListMember;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.ForbiddenException;
-import jakarta.ws.rs.NotFoundException;
 import java.util.List;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
@@ -23,126 +20,183 @@ class ShoppingListTest {
     ShoppingListService shoppingListService;
 
     private Long ownerId;
-    private Long memberId;
+    private Long partnerId;
     private Long strangerId;
-    private Long listId;
 
     @BeforeEach
-    void createSharedList() throws ShoppingListException {
+    void createUsers() {
         ownerId = createUser("ListOwner", true);
-        memberId = createUser("ListMember", true);
+        partnerId = createUser("Partner", true);
         strangerId = createUser("Stranger", true);
-        listId = shoppingListService.createShoppingList(ownerId, " Weekend ").id();
-        shoppingListService.addMember(ownerId, listId, "listmember");
     }
 
     @AfterEach
     void deleteUsers() {
         QuarkusTransaction.requiringNew()
-                .run(() -> UserAccountEntity.delete("id in ?1", List.of(ownerId, memberId, strangerId)));
+                .run(() -> UserAccountEntity.delete("id in ?1", List.of(ownerId, partnerId, strangerId)));
     }
 
     @Test
-    void ownerAndMembersSeeTheList() {
-        Assertions.assertThat(shoppingListService.getShoppingLists(ownerId))
+    void everyUserHasTheirOwnList() throws ShoppingListException {
+        shoppingListService.addItems(ownerId, List.of(" Milk ", "Eggs"));
+
+        Assertions.assertThat(itemsOf(ownerId)).containsExactly("Milk", "Eggs");
+        Assertions.assertThat(itemsOf(partnerId)).isEmpty();
+    }
+
+    @Test
+    void invitedUserHasNoAccessBeforeAccepting() throws ShoppingListException {
+        shoppingListService.addItems(ownerId, List.of("Milk"));
+
+        ShoppingList list = shoppingListService.invite(ownerId, "partner");
+
+        Assertions.assertThat(list.members()).containsExactly(new ShoppingListMember(partnerId, "Partner", false));
+        Assertions.assertThat(itemsOf(partnerId)).isEmpty();
+        Assertions.assertThat(shoppingListService.getShoppingList(partnerId).invitations())
                 .singleElement()
-                .satisfies(list -> {
-                    Assertions.assertThat(list.name()).isEqualTo("Weekend");
-                    Assertions.assertThat(list.owner().username()).isEqualTo("ListOwner");
-                    Assertions.assertThat(list.members()).containsExactly(new ShoppingListUser(memberId, "ListMember"));
-                });
-        Assertions.assertThat(shoppingListService.getShoppingLists(memberId)).hasSize(1);
-        Assertions.assertThat(shoppingListService.getShoppingLists(strangerId)).isEmpty();
+                .satisfies(invitation ->
+                        Assertions.assertThat(invitation.ownerName()).isEqualTo("ListOwner"));
     }
 
     @Test
-    void membersCanAddEditTickOffAndDeleteItems() throws ShoppingListException {
-        ShoppingList list = shoppingListService.addItems(ownerId, listId, List.of("Milk", "Eggs"));
+    void acceptingCombinesTheLists() throws ShoppingListException {
+        shoppingListService.addItems(ownerId, List.of("Milk"));
+        shoppingListService.addItems(partnerId, List.of("Bread"));
+
+        share();
+
+        Assertions.assertThat(itemsOf(ownerId)).containsExactlyInAnyOrder("Milk", "Bread");
+        Assertions.assertThat(itemsOf(partnerId)).containsExactlyInAnyOrder("Milk", "Bread");
+        Assertions.assertThat(shoppingListService.getShoppingList(partnerId).invitations())
+                .isEmpty();
+    }
+
+    @Test
+    void bothCanAddEditTickOffAndDeleteItems() throws ShoppingListException {
+        share();
+        ShoppingList list = shoppingListService.addItems(ownerId, List.of("Milk", "Eggs"));
         Long milkId = list.items().get(0).id();
         Long eggsId = list.items().get(1).id();
 
-        shoppingListService.updateItem(memberId, listId, milkId, "Oat milk", null);
-        shoppingListService.updateItem(memberId, listId, milkId, null, true);
-        shoppingListService.addItems(memberId, listId, List.of("Bread"));
-        list = shoppingListService.deleteItem(memberId, listId, eggsId);
+        shoppingListService.updateItem(partnerId, milkId, "Oat milk", null);
+        shoppingListService.updateItem(partnerId, milkId, null, true);
+        shoppingListService.addItems(partnerId, List.of("Bread"));
+        shoppingListService.deleteItem(partnerId, eggsId);
 
-        Assertions.assertThat(list.items()).first().isEqualTo(new ShoppingListItem(milkId, "Oat milk", true));
-        Assertions.assertThat(descriptionsOf(ownerId)).containsExactly("Oat milk", "Bread");
+        Assertions.assertThat(shoppingListService.getShoppingList(ownerId).items())
+                .first()
+                .isEqualTo(new ShoppingListItem(milkId, "Oat milk", true));
+        Assertions.assertThat(itemsOf(ownerId)).containsExactly("Oat milk", "Bread");
 
-        shoppingListService.deleteCheckedItems(memberId, listId);
+        shoppingListService.deleteCheckedItems(partnerId);
 
-        Assertions.assertThat(descriptionsOf(ownerId)).containsExactly("Bread");
+        Assertions.assertThat(itemsOf(ownerId)).containsExactly("Bread");
     }
 
     @Test
-    void membersCannotChangeTheListItself() {
-        Assertions.assertThatThrownBy(() -> shoppingListService.renameShoppingList(memberId, listId, "Mine"))
-                .isInstanceOf(ForbiddenException.class);
-        Assertions.assertThatThrownBy(() -> shoppingListService.deleteShoppingList(memberId, listId))
-                .isInstanceOf(ForbiddenException.class);
-        Assertions.assertThatThrownBy(() -> shoppingListService.addMember(memberId, listId, "Stranger"))
-                .isInstanceOf(ForbiddenException.class);
-        Assertions.assertThatThrownBy(() -> shoppingListService.removeMember(memberId, listId, strangerId))
-                .isInstanceOf(ForbiddenException.class);
-    }
-
-    @Test
-    void othersHaveNoAccess() throws ShoppingListException {
+    void othersCannotChangeItemsOrAnswerInvitations() throws ShoppingListException {
         Long itemId = shoppingListService
-                .addItems(ownerId, listId, List.of("Milk"))
+                .addItems(ownerId, List.of("Milk"))
                 .items()
                 .getFirst()
                 .id();
+        shoppingListService.invite(ownerId, "Partner");
+        Long invitationId = invitationOf(partnerId);
 
-        Assertions.assertThatThrownBy(() -> shoppingListService.addItems(strangerId, listId, List.of("Beer")))
-                .isInstanceOf(NotFoundException.class);
-        Assertions.assertThatThrownBy(() -> shoppingListService.updateItem(strangerId, listId, itemId, "Beer", null))
-                .isInstanceOf(NotFoundException.class);
-        Assertions.assertThatThrownBy(() -> shoppingListService.deleteItem(strangerId, listId, itemId))
-                .isInstanceOf(NotFoundException.class);
-        Assertions.assertThatThrownBy(() -> shoppingListService.deleteCheckedItems(strangerId, listId))
-                .isInstanceOf(NotFoundException.class);
-        Assertions.assertThatThrownBy(() -> shoppingListService.deleteShoppingList(strangerId, listId))
-                .isInstanceOf(NotFoundException.class);
-        Assertions.assertThatThrownBy(() -> shoppingListService.removeMember(strangerId, listId, strangerId))
-                .isInstanceOf(NotFoundException.class);
-    }
-
-    @Test
-    void itemsOfAnotherListCannotBeChanged() throws ShoppingListException {
-        Long itemId = shoppingListService
-                .addItems(ownerId, listId, List.of("Milk"))
-                .items()
-                .getFirst()
-                .id();
-        Long strangersListId =
-                shoppingListService.createShoppingList(strangerId, "Party").id();
-
-        Assertions.assertThatThrownBy(
-                        () -> shoppingListService.updateItem(strangerId, strangersListId, itemId, "Beer", null))
+        Assertions.assertThatThrownBy(() -> shoppingListService.updateItem(strangerId, itemId, "Beer", null))
                 .isInstanceOf(ShoppingListException.class);
-        shoppingListService.deleteItem(strangerId, strangersListId, itemId);
+        shoppingListService.deleteItem(strangerId, itemId);
+        Assertions.assertThatThrownBy(() -> shoppingListService.acceptInvitation(strangerId, invitationId))
+                .isInstanceOf(ShoppingListException.class);
+        shoppingListService.declineInvitation(strangerId, invitationId);
+        shoppingListService.removeMember(strangerId, partnerId);
 
-        Assertions.assertThat(descriptionsOf(ownerId)).containsExactly("Milk");
+        Assertions.assertThat(itemsOf(ownerId)).containsExactly("Milk");
+        Assertions.assertThat(invitationOf(partnerId)).isEqualTo(invitationId);
     }
 
     @Test
-    void accessEndsWhenOwnerRemovesMemberOrMemberLeaves() throws ShoppingListException {
-        shoppingListService.removeMember(ownerId, listId, memberId);
-        Assertions.assertThat(shoppingListService.getShoppingLists(memberId)).isEmpty();
+    void onlyTheOwnerInvitesAndRemovesPeople() throws ShoppingListException {
+        share();
 
-        shoppingListService.addMember(ownerId, listId, "ListMember");
-        shoppingListService.removeMember(memberId, listId, memberId);
-        Assertions.assertThat(shoppingListService.getShoppingLists(memberId)).isEmpty();
-        Assertions.assertThat(shoppingListService.getShoppingLists(ownerId)).hasSize(1);
+        Assertions.assertThatThrownBy(() -> shoppingListService.invite(partnerId, "Stranger"))
+                .isInstanceOf(ShoppingListException.class);
+        shoppingListService.removeMember(partnerId, ownerId);
+
+        Assertions.assertThat(
+                        shoppingListService.getShoppingList(partnerId).owner().userId())
+                .isEqualTo(ownerId);
     }
 
     @Test
-    void listsAreOnlySharedWithExistingConfirmedOthers() {
+    void itemsStayWithTheOwnerWhenSharingEnds() throws ShoppingListException {
+        shoppingListService.addItems(ownerId, List.of("Milk"));
+
+        share();
+        Assertions.assertThat(shoppingListService.leaveSharedList(partnerId).items())
+                .isEmpty();
+        share();
+        shoppingListService.removeMember(ownerId, partnerId);
+
+        Assertions.assertThat(itemsOf(partnerId)).isEmpty();
+        Assertions.assertThat(itemsOf(ownerId)).containsExactly("Milk");
+    }
+
+    @Test
+    void declinedInvitationIsGone() throws ShoppingListException {
+        shoppingListService.invite(ownerId, "Partner");
+
+        shoppingListService.declineInvitation(partnerId, invitationOf(partnerId));
+
+        Assertions.assertThat(shoppingListService.getShoppingList(partnerId).invitations())
+                .isEmpty();
+        Assertions.assertThat(shoppingListService.getShoppingList(ownerId).members())
+                .isEmpty();
+    }
+
+    @Test
+    void usersWhoInviteEachOtherEndUpOnOneList() throws ShoppingListException {
+        shoppingListService.invite(partnerId, "ListOwner");
+
+        share();
+
+        Assertions.assertThat(shoppingListService.getShoppingList(ownerId).invitations())
+                .isEmpty();
+        Assertions.assertThat(
+                        shoppingListService.getShoppingList(partnerId).owner().userId())
+                .isEqualTo(ownerId);
+    }
+
+    @Test
+    void ownListMustNotBeInUseByOthersWhenJoiningAnother() throws ShoppingListException {
+        share();
+        shoppingListService.invite(strangerId, "ListOwner");
+        Long invitationId = invitationOf(ownerId);
+
+        Assertions.assertThatThrownBy(() -> shoppingListService.acceptInvitation(ownerId, invitationId))
+                .isInstanceOf(ShoppingListException.class);
+    }
+
+    @Test
+    void joiningAnotherListLeavesTheCurrentOne() throws ShoppingListException {
+        share();
+        shoppingListService.invite(strangerId, "Partner");
+
+        shoppingListService.acceptInvitation(partnerId, invitationOf(partnerId));
+
+        Assertions.assertThat(
+                        shoppingListService.getShoppingList(partnerId).owner().userId())
+                .isEqualTo(strangerId);
+        Assertions.assertThat(shoppingListService.getShoppingList(ownerId).members())
+                .isEmpty();
+    }
+
+    @Test
+    void onlyExistingConfirmedOthersCanBeInvited() {
         Long unconfirmedId = createUser("Unconfirmed", false);
         try {
             for (String username : List.of("Nobody", "Unconfirmed", "ListOwner")) {
-                Assertions.assertThatThrownBy(() -> shoppingListService.addMember(ownerId, listId, username))
+                Assertions.assertThatThrownBy(() -> shoppingListService.invite(ownerId, username))
                         .isInstanceOf(ShoppingListException.class);
             }
         } finally {
@@ -150,19 +204,21 @@ class ShoppingListTest {
         }
     }
 
-    @Test
-    void sharedListWithItemsIsDeletedForEveryone() throws ShoppingListException {
-        shoppingListService.addItems(ownerId, listId, List.of("Milk"));
-
-        shoppingListService.deleteShoppingList(ownerId, listId);
-
-        Assertions.assertThat(shoppingListService.getShoppingLists(memberId)).isEmpty();
-        Assertions.assertThat(QuarkusTransaction.requiringNew().call(() -> ShoppingListEntity.count("id", listId)))
-                .isZero();
+    private void share() throws ShoppingListException {
+        shoppingListService.invite(ownerId, "Partner");
+        shoppingListService.acceptInvitation(partnerId, invitationOf(partnerId));
     }
 
-    private List<String> descriptionsOf(Long userId) {
-        return shoppingListService.getShoppingLists(userId).getFirst().items().stream()
+    private Long invitationOf(Long userId) {
+        return shoppingListService
+                .getShoppingList(userId)
+                .invitations()
+                .getFirst()
+                .id();
+    }
+
+    private List<String> itemsOf(Long userId) {
+        return shoppingListService.getShoppingList(userId).items().stream()
                 .map(ShoppingListItem::description)
                 .toList();
     }
