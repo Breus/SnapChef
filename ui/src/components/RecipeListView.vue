@@ -14,7 +14,7 @@ const groups = computed(() => groupRecipes(visibleRecipes.value, sorting.value, 
 
 <template>
     <div class="mx-auto max-w-5xl px-3 pt-4 pb-8 sm:px-6 lg:pt-8">
-        <h1 class="mb-3 px-1 text-2xl font-bold">{{ messages.list.titles[filter] }}</h1>
+        <h1 class="sr-only">{{ messages.list.titles[filter] }}</h1>
         <div class="flex gap-2">
             <SearchField class="min-w-0 flex-1"/>
             <IngredientSelect/>

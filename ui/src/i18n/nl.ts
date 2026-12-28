@@ -28,7 +28,7 @@ export const nl: Messages = {
         login: "Inloggen",
     },
     list: {
-        titles: { ALL: "SnapChef", MY: "Mijn recepten", FAVORITES: "Bewaard" },
+        titles: { ALL: "Recepten", MY: "Mijn recepten", FAVORITES: "Bewaard" },
         search: "Zoeken",
         sortBy: "Sorteren op",
         sortings: { ingredient: "Ingrediënt", time: "Tijd", title: "A–Z" },

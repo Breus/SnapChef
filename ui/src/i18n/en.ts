@@ -26,7 +26,7 @@ export const en = {
         login: "Log in",
     },
     list: {
-        titles: { ALL: "SnapChef", MY: "My recipes", FAVORITES: "Saved" },
+        titles: { ALL: "Recipes", MY: "My recipes", FAVORITES: "Saved" },
         search: "Search",
         sortBy: "Sort by",
         sortings: { ingredient: "Ingredient", time: "Time", title: "A–Z" },
