@@ -1,0 +1,21 @@
+{
+    "id": "/",
+    "name": "SnapChef",
+    "short_name": "SnapChef",
+    "description": "Je hulp in de keuken",
+    "lang": "nl",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#eff3f0",
+    "theme_color": "#eff3f0",
+    "icons": [
+        { "src": "/assets/favicon/favicon-192x192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "/assets/favicon/icon-512x512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/assets/favicon/icon-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Boodschappenlijst", "url": "/shopping-list" },
+        { "name": "Nieuw recept", "url": "/recipe/create" }
+    ]
+}

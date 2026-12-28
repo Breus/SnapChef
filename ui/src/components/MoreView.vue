@@ -3,6 +3,7 @@ import {useAuth} from "../auth/useAuth.ts";
 import {useLanguage} from "../i18n/useLanguage.ts";
 import {useOpenFilter} from "../recipes/useOpenFilter.ts";
 import AppIcon from "./AppIcon.vue";
+import InstallApp from "./InstallApp.vue";
 
 const {messages} = useLanguage();
 const {isLoggedIn} = useAuth();
@@ -27,5 +28,6 @@ const rowClass = "flex min-h-16 w-full items-center gap-4 px-4 text-left text-lg
                 </router-link>
             </li>
         </ul>
+        <InstallApp class="mt-3"/>
     </div>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {useLanguage} from "./i18n/useLanguage.ts";
-import {computed, onMounted} from "vue";
+import {computed, onMounted, onUnmounted} from "vue";
 import {useRoute} from "vue-router";
 import {useAuth} from "./auth/useAuth.ts";
 import AppIcon from "./components/AppIcon.vue";
@@ -21,14 +21,22 @@ const isShown = (name: RecipeFilter) => (route.name === "RecipeList" && filter.v
 const isInMore = computed(() => route.name === "More" || route.name === "Profile" || route.name === "Login" || isShown("MY") !== undefined);
 const itemClass = "flex min-h-16 flex-auto sm:flex-1 flex-col items-center justify-center gap-0.5 rounded-card text-sm font-semibold sm:text-xs text-muted hover:text-ink aria-[current=page]:text-accent lg:w-24 lg:flex-none lg:py-2 lg:aria-[current=page]:bg-soft";
 
-onMounted(loadRecipes);
+/** An installed app can stay open for days. */
+const refreshWhenVisible = () => {
+    if (document.visibilityState === "visible") loadRecipes();
+};
+onMounted(() => {
+    loadRecipes();
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+});
+onUnmounted(() => document.removeEventListener("visibilitychange", refreshWhenVisible));
 </script>
 
 <template>
     <div class="flex min-h-dvh flex-col lg:flex-row-reverse">
         <main class="min-w-0 flex-1">
             <router-view v-slot="{Component: page, route: shownRoute}">
-                <component :is="page" :key="shownRoute.path"/>
+                <component :is="page" :key="shownRoute.path" class="page"/>
             </router-view>
         </main>
         <nav :aria-label="messages.menu.label" :class="{'hidden lg:flex': isEditing}"

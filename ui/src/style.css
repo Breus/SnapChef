@@ -33,10 +33,27 @@
         -webkit-tap-highlight-color: transparent;
     }
 
+    /* Prevents zooming in when tapping twice. Zooming with two fingers still works. */
+    a,
+    button,
+    input,
+    label,
+    select,
+    summary {
+        touch-action: manipulation;
+    }
+
     button,
     select,
     summary {
         cursor: pointer;
+    }
+
+    button,
+    nav,
+    summary {
+        user-select: none;
+        -webkit-touch-callout: none;
     }
 
     button:disabled {
@@ -60,7 +77,27 @@
     }
 }
 
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
 @layer components {
+    @media (prefers-reduced-motion: no-preference) {
+        .page {
+            animation: fade-in 0.15s ease-out;
+        }
+
+        .button {
+            transition: scale 0.1s;
+        }
+
+        .button:active:not(:disabled) {
+            scale: 0.97;
+        }
+    }
+
     /* Keeps a loading message from flashing when loading is fast. */
     .shown-late {
         animation: show 0.3s step-end;
@@ -80,8 +117,10 @@
         font-weight: 600;
     }
 
-    .button:hover {
-        background: var(--soft);
+    @media (hover: hover) {
+        .button:hover {
+            background: var(--soft);
+        }
     }
 
     .button-primary {
@@ -90,8 +129,10 @@
         color: #fff;
     }
 
-    .button-primary:hover {
-        background: var(--accent-strong);
+    @media (hover: hover) {
+        .button-primary:hover {
+            background: var(--accent-strong);
+        }
     }
 
     .button-danger {
@@ -100,8 +141,10 @@
         color: #fff;
     }
 
-    .button-danger:hover {
-        background: #8f1b12;
+    @media (hover: hover) {
+        .button-danger:hover {
+            background: #8f1b12;
+        }
     }
 
     .button-quiet {

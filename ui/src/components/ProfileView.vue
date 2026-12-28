@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {type Language, useLanguage} from "../i18n/useLanguage.ts";
+import InstallApp from "./InstallApp.vue";
 import LanguageSelect from "./LanguageSelect.vue";
 import {useAuth} from "../auth/useAuth";
 import {useRouter} from "vue-router";
@@ -250,6 +251,7 @@ const submitPasswordUpdate = async () => {
             </form>
         </details>
 
+        <InstallApp class="mb-8 max-sm:hidden"/>
         <button type="button" class="button w-full" @click="handleLogout">{{ messages.profile.logout }}</button>
     </div>
 </template>

@@ -95,6 +95,13 @@ export const en = {
         failedTitle: "We couldn't load this recipe",
         failedMessage: "Check your internet connection and try again.",
     },
+    install: {
+        title: "Install app",
+        steps: {
+            apple: ["Open SnapChef in Safari.", "Tap the share icon. It may be behind the three dots.", "Choose “Add to Home Screen”."],
+            android: ["Open the menu of your browser, with the three dots.", "Choose “Install” or “Add to home screen”."],
+        },
+    },
     shopping: {
         title: "Shopping list",
         loading: "Loading shopping list...",
