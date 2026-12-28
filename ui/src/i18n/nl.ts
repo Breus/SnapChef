@@ -19,10 +19,10 @@ export const nl: Messages = {
     enterCodeSentTo: "Vul de code van 6 cijfers in die we hebben gestuurd naar",
     menu: {
         label: "Hoofdmenu",
-        recipes: "Recepten",
+        recipes: "Alle recepten",
         saved: "Bewaard",
         create: "Nieuw",
-        mine: "Van mij",
+        mine: "Mijn recepten",
         shopping: "Lijst",
         more: "Meer",
         profile: "Profiel",
