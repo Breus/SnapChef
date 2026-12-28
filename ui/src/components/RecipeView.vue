@@ -18,7 +18,7 @@ import MessagePage from "./MessagePage.vue";
 const {messages} = useLanguage();
 const route = useRoute();
 const router = useRouter();
-const {userId, isLoggedIn} = useAuth();
+const {userId, isLoggedIn, isAdmin} = useAuth();
 const {favoriteIds, toggleFavorite, loadRecipes, findRecipe, refreshRecipe} = useRecipes();
 
 const recipeId = Number(route.params.id);
@@ -34,6 +34,7 @@ const isDeleting = ref(false);
 const deleteError = ref<string | null>(null);
 
 const isOwn = computed(() => isLoggedIn() && recipe.value?.author?.userId === String(userId.value));
+const mayChange = computed(() => isOwn.value || isAdmin.value);
 const isFavorite = computed(() => favoriteIds.value.includes(recipeId));
 const isCooking = computed(() => route.query.cook !== undefined);
 
@@ -189,12 +190,12 @@ onMounted(async () => {
                 </section>
             </div>
 
-            <footer class="mt-4 flex min-h-11 flex-wrap items-center gap-x-2 px-2 text-sm text-muted">
-                <template v-if="isOwn">
+            <footer class="mt-4 flex min-h-11 flex-wrap items-center pl-2 text-sm text-muted">
+                <span v-if="!isOwn && recipe.author" class="px-3" :class="{'w-full': mayChange}">{{ messages.recipe.addedBy(recipe.author.username) }}</span>
+                <template v-if="mayChange">
                     <router-link :to="`${recipePath}/edit`" class="button button-quiet px-3">{{ messages.recipe.edit }}</router-link>
                     <button type="button" class="button button-quiet px-3" @click="isAskingToDelete = true">{{ messages.recipe.delete }}</button>
                 </template>
-                <span v-else-if="recipe.author">{{ messages.recipe.addedBy(recipe.author.username) }}</span>
                 <button type="button" class="button button-quiet px-3" @click="downloadAsText(recipe, messages)">{{ messages.recipe.download }}</button>
             </footer>
         </article>
