@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useAuth } from "../auth/useAuth.ts";
 import CreateRecipe from "../components/CreateRecipe.vue";
 import Login from "../components/LoginView.vue";
+import ForgotPasswordView from "../components/ForgotPasswordView.vue";
 import Register from "../components/RegisterView.vue";
 import RecipeListView from "../components/RecipeListView.vue";
 import RecipeView from "../components/RecipeView.vue";
@@ -50,6 +51,11 @@ const routes = [
         component: Register,
         name: "Register",
         path: "/register",
+    },
+    {
+        component: ForgotPasswordView,
+        name: "ForgotPassword",
+        path: "/forgot-password",
     },
     {
         component: MoreView,

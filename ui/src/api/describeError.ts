@@ -21,6 +21,7 @@ function describeViolations(response: ConstraintViolationResponseBody): string {
         emailAddress: messages.value.email,
         newEmail: messages.value.email,
         password: messages.value.password,
+        newPassword: messages.value.profile.newPassword,
         code: messages.value.code,
     };
     return response.violations

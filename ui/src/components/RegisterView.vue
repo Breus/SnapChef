@@ -4,6 +4,7 @@ import LanguageSelect from "./LanguageSelect.vue";
 import {ref, useTemplateRef} from "vue";
 import {describeError} from "../api/describeError.ts";
 import {submitRegistration} from "../api/userAuthenticationApi.ts";
+import {findPasswordProblem} from "../auth/passwordRules.ts";
 import ConfirmEmail from "./ConfirmEmail.vue";
 import PasswordField from "./PasswordField.vue";
 
@@ -51,20 +52,9 @@ const submitForm = async () => {
         if (password.value !== repeatedPassword.value) {
             throw new Error(messages.value.register.passwordsDiffer);
         }
-        if (!registerData.password) {
-            throw new Error(messages.value.register.passwordRequired);
-        }
-        if (registerData.password.length < 8) {
-            throw new Error(messages.value.register.passwordTooShort);
-        }
-        if (registerData.password.length > 200) {
-            throw new Error(messages.value.register.passwordTooLong);
-        }
-        if (!/[A-Z]/.test(registerData.password)) {
-            throw new Error(messages.value.register.uppercaseMissing);
-        }
-        if (!/[a-z]/.test(registerData.password)) {
-            throw new Error(messages.value.register.lowercaseMissing);
+        const passwordProblem = findPasswordProblem(registerData.password);
+        if (passwordProblem) {
+            throw new Error(passwordProblem);
         }
 
         await submitRegistration(registerData);

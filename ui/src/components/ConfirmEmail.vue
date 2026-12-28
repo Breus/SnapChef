@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {useLanguage} from "../i18n/useLanguage.ts";
-import {onMounted, ref, useTemplateRef, watch} from "vue";
+import {onMounted, ref, useTemplateRef} from "vue";
 import {describeError} from "../api/describeError.ts";
 import {resendConfirmationCode, submitConfirmationCode} from "../api/userAuthenticationApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
 import {useNextPage} from "../router/useNextPage.ts";
+import CodeField from "./CodeField.vue";
 
 const props = defineProps<{ emailAddress: string; password: string }>();
 
@@ -13,7 +14,7 @@ const {login} = useAuth();
 const openNextPage = useNextPage();
 
 const code = ref("");
-const codeInput = useTemplateRef("codeInput");
+const codeField = useTemplateRef("codeField");
 const error = ref<string | null>(null);
 const notice = ref<string | null>(null);
 const isSubmitting = ref(false);
@@ -31,16 +32,13 @@ const run = async (action: () => Promise<void>) => {
     }
 };
 
-const submitCode = () => run(async () => {
+const submitCode = () => !isSubmitting.value && run(async () => {
     const authDetails = await submitConfirmationCode(props.emailAddress, props.password, code.value.trim());
     login(authDetails);
     await openNextPage();
 });
 
-watch(code, (typedCode) => {
-    if (/^\d{6}$/.test(typedCode.trim()) && !isSubmitting.value) submitCode();
-});
-onMounted(() => codeInput.value?.focus());
+onMounted(() => codeField.value?.focus());
 
 const requestNewCode = () => run(async () => {
     await resendConfirmationCode(props.emailAddress, props.password);
@@ -56,12 +54,7 @@ const requestNewCode = () => run(async () => {
             {{ messages.enterCodeSentTo }} <strong class="wrap-anywhere text-ink">{{ emailAddress }}</strong>.
             {{ messages.confirmEmail.cannotFind }}
         </p>
-        <div>
-            <label for="confirmationCode" class="label">{{ messages.code }}</label>
-            <input id="confirmationCode" ref="codeInput" v-model="code" type="text" inputmode="numeric" autocomplete="one-time-code"
-                   pattern="\s*[0-9]{6}\s*" :title="messages.codeFormat" required
-                   class="field text-center text-2xl tracking-[0.4em]"/>
-        </div>
+        <CodeField id="confirmationCode" ref="codeField" v-model="code" @complete="submitCode"/>
         <p v-if="error" role="alert" class="alert-error">{{ error }}</p>
         <p v-if="notice" role="status" class="alert-success">{{ notice }}</p>
         <button type="submit" class="button button-primary w-full" :disabled="isSubmitting">{{ messages.confirm }}</button>

@@ -1,5 +1,6 @@
 package dev.blaauwendraad.recipe_book.web;
 
+import dev.blaauwendraad.recipe_book.service.PasswordResetService;
 import dev.blaauwendraad.recipe_book.service.UserAuthenticationService;
 import dev.blaauwendraad.recipe_book.service.exception.AccessTokenRefreshException;
 import dev.blaauwendraad.recipe_book.service.exception.EmailConfirmationException;
@@ -15,6 +16,8 @@ import dev.blaauwendraad.recipe_book.web.model.LoginAttemptRequest;
 import dev.blaauwendraad.recipe_book.web.model.LoginResponse;
 import dev.blaauwendraad.recipe_book.web.model.RefreshTokenRequest;
 import dev.blaauwendraad.recipe_book.web.model.RefreshTokenResponse;
+import dev.blaauwendraad.recipe_book.web.model.RequestPasswordResetRequest;
+import dev.blaauwendraad.recipe_book.web.model.ResetPasswordRequest;
 import dev.blaauwendraad.recipe_book.web.model.UserRegistrationRequest;
 import dev.blaauwendraad.recipe_book.web.model.UserRegistrationResponse;
 import jakarta.annotation.security.PermitAll;
@@ -31,10 +34,13 @@ import java.net.URI;
 @Path("/api/users/authn/")
 public class UserAuthenticationResource {
     private final UserAuthenticationService userAuthenticationService;
+    private final PasswordResetService passwordResetService;
 
     @Inject
-    public UserAuthenticationResource(UserAuthenticationService userAuthenticationService) {
+    public UserAuthenticationResource(
+            UserAuthenticationService userAuthenticationService, PasswordResetService passwordResetService) {
         this.userAuthenticationService = userAuthenticationService;
+        this.passwordResetService = passwordResetService;
     }
 
     @POST
@@ -65,6 +71,25 @@ public class UserAuthenticationResource {
             throws UserAuthenticationException, EmailException {
         userAuthenticationService.resendConfirmationCode(
                 loginAttemptRequest.emailAddress(), loginAttemptRequest.password());
+    }
+
+    /** Sends a code to choose a new password. The response is the same if there is no account with the address. */
+    @POST
+    @PermitAll
+    @Path("/password-reset")
+    public void requestPasswordReset(@Valid @NotNull RequestPasswordResetRequest requestPasswordResetRequest)
+            throws EmailException {
+        passwordResetService.sendCode(requestPasswordResetRequest.emailAddress());
+    }
+
+    /** Changes the password with the code that was sent, and logs the user in. */
+    @POST
+    @PermitAll
+    @Path("/password-reset/confirm")
+    public LoginResponse resetPassword(@Valid @NotNull ResetPasswordRequest resetPasswordRequest)
+            throws EmailConfirmationException {
+        return toLoginResponse(userAuthenticationService.resetPassword(
+                resetPasswordRequest.emailAddress(), resetPasswordRequest.code(), resetPasswordRequest.newPassword()));
     }
 
     private static LoginResponse toLoginResponse(AuthenticationDetails loginDetails) {

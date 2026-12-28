@@ -201,9 +201,17 @@ export const nl: Messages = {
         submitting: "Bezig met inloggen...",
         newHere: "Nieuw hier?",
         createAccount: "Maak een account",
+        forgotPassword: "Wachtwoord vergeten?",
         emailRequired: "Vul je e-mailadres in",
         passwordRequired: "Vul je wachtwoord in",
         passwordTooShort: "Een geldig wachtwoord heeft minstens 8 tekens",
+    },
+    forgotPassword: {
+        title: "Wachtwoord vergeten",
+        explanation: "We sturen je een code waarmee je een nieuw wachtwoord kiest.",
+        sendCode: "Stuur code",
+        cannotFind: "Geen code gekregen? Kijk in je spammap, en of je account dit e-mailadres heeft.",
+        save: "Wachtwoord opslaan",
     },
     register: {
         title: "Maak een account",

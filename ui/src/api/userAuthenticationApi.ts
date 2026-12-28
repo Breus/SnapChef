@@ -53,6 +53,16 @@ export const resendConfirmationCode = async (emailAddress: string, password: str
     }
 };
 
+/** Sends a code to choose a new password. This also succeeds when there is no account with the e-mail address. */
+export const requestPasswordReset = async (emailAddress: string): Promise<void> => {
+    await post("/users/authn/password-reset", {emailAddress});
+};
+
+/** Changes the password with the code that was sent to the e-mail address, and logs the user in. */
+export const resetPassword = async (emailAddress: string, code: string, newPassword: string): Promise<AuthenticationDetails> => {
+    return await post("/users/authn/password-reset/confirm", {emailAddress, code, newPassword});
+};
+
 /**
  * Refresh the access token using a refresh token. Logs the user out if the server refuses the token, but not if the
  * server cannot be reached.
