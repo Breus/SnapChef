@@ -1,19 +1,27 @@
-export interface ShoppingListUser {
-    userId: number;
-    username: string;
-}
-
 export interface ShoppingListItem {
     id: number;
     description: string;
     checked: boolean;
 }
 
-export default interface ShoppingList {
+export interface ShoppingListMember {
+    userId: number;
+    username: string;
+    /** Whether they accepted the invitation. */
+    accepted: boolean;
+}
+
+export interface ShoppingListInvitation {
     id: number;
-    name: string;
-    owner: ShoppingListUser;
-    /** The people the owner shares the list with. */
-    members: ShoppingListUser[];
+    ownerName: string;
+}
+
+/** The shopping list that the user currently uses: their own, or one that is shared with them. */
+export default interface ShoppingList {
+    owner: { userId: number; username: string };
+    /** The people the owner invited. */
+    members: ShoppingListMember[];
     items: ShoppingListItem[];
+    /** The invitations that the user has not answered yet. */
+    invitations: ShoppingListInvitation[];
 }

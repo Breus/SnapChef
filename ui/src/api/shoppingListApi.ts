@@ -1,39 +1,32 @@
 import type ShoppingList from "../models/domain/ShoppingList.ts";
 import type { ShoppingListItem } from "../models/domain/ShoppingList.ts";
-import type { ShoppingListResponse, ShoppingListsResponse } from "../models/dto/ShoppingListResponse.ts";
-import { del, get, patch, post, put } from "./httpClient.ts";
+import type { ShoppingListResponse } from "../models/dto/ShoppingListResponse.ts";
+import { del, get, patch, post } from "./httpClient.ts";
 
+const PATH = "shopping-list";
 const auth = { auth: "accessToken" } as const;
 
-export const getShoppingLists = async (): Promise<ShoppingList[]> =>
-    (await get<ShoppingListsResponse>("shopping-lists", auth)).shoppingLists;
+const listOf = async (response: Promise<ShoppingListResponse>): Promise<ShoppingList> => (await response).shoppingList;
 
-export const createShoppingList = async (name: string): Promise<ShoppingList> =>
-    (await post<ShoppingListResponse>("shopping-lists", { name }, auth)).shoppingList;
+export const getShoppingList = () => listOf(get(PATH, auth));
 
-export const renameShoppingList = async (listId: number, name: string): Promise<ShoppingList> =>
-    (await put<ShoppingListResponse>(`shopping-lists/${listId}`, { name }, auth)).shoppingList;
+export const addShoppingListItems = (descriptions: string[]) => listOf(post(`${PATH}/items`, { descriptions }, auth));
 
-export const deleteShoppingList = (listId: number): Promise<void> => del<void>(`shopping-lists/${listId}`, auth);
+export const updateShoppingListItem = (itemId: number, changes: Partial<Omit<ShoppingListItem, "id">>) =>
+    listOf(patch(`${PATH}/items/${itemId}`, changes, auth));
 
-export const addShoppingListMember = async (listId: number, username: string): Promise<ShoppingList> =>
-    (await post<ShoppingListResponse>(`shopping-lists/${listId}/members`, { username }, auth)).shoppingList;
+export const deleteShoppingListItem = (itemId: number) => listOf(del(`${PATH}/items/${itemId}`, auth));
 
-export const removeShoppingListMember = (listId: number, userId: number): Promise<void> =>
-    del<void>(`shopping-lists/${listId}/members/${userId}`, auth);
+export const deleteCheckedShoppingListItems = () => listOf(del(`${PATH}/checked-items`, auth));
 
-export const addShoppingListItems = async (listId: number, descriptions: string[]): Promise<ShoppingList> =>
-    (await post<ShoppingListResponse>(`shopping-lists/${listId}/items`, { descriptions }, auth)).shoppingList;
+export const inviteToShoppingList = (username: string) => listOf(post(`${PATH}/members`, { username }, auth));
 
-export const updateShoppingListItem = async (
-    listId: number,
-    itemId: number,
-    changes: Partial<Omit<ShoppingListItem, "id">>,
-): Promise<ShoppingList> =>
-    (await patch<ShoppingListResponse>(`shopping-lists/${listId}/items/${itemId}`, changes, auth)).shoppingList;
+export const removeShoppingListMember = (userId: number) => listOf(del(`${PATH}/members/${userId}`, auth));
 
-export const deleteShoppingListItem = async (listId: number, itemId: number): Promise<ShoppingList> =>
-    (await del<ShoppingListResponse>(`shopping-lists/${listId}/items/${itemId}`, auth)).shoppingList;
+export const acceptShoppingListInvitation = (invitationId: number) =>
+    listOf(post(`${PATH}/invitations/${invitationId}/accept`, undefined, auth));
 
-export const deleteCheckedShoppingListItems = async (listId: number): Promise<ShoppingList> =>
-    (await del<ShoppingListResponse>(`shopping-lists/${listId}/checked-items`, auth)).shoppingList;
+export const declineShoppingListInvitation = (invitationId: number) =>
+    listOf(del(`${PATH}/invitations/${invitationId}`, auth));
+
+export const leaveSharedShoppingList = () => listOf(post(`${PATH}/leave`, undefined, auth));

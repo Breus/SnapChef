@@ -3,15 +3,14 @@ package dev.blaauwendraad.recipe_book.web;
 import dev.blaauwendraad.recipe_book.service.ShoppingListService;
 import dev.blaauwendraad.recipe_book.service.exception.ShoppingListException;
 import dev.blaauwendraad.recipe_book.service.model.ShoppingList;
-import dev.blaauwendraad.recipe_book.service.model.ShoppingListUser;
 import dev.blaauwendraad.recipe_book.web.model.AddShoppingListItemsRequest;
-import dev.blaauwendraad.recipe_book.web.model.AddShoppingListMemberRequest;
-import dev.blaauwendraad.recipe_book.web.model.SaveShoppingListRequest;
+import dev.blaauwendraad.recipe_book.web.model.InviteToShoppingListRequest;
 import dev.blaauwendraad.recipe_book.web.model.ShoppingListDto;
+import dev.blaauwendraad.recipe_book.web.model.ShoppingListInvitationDto;
 import dev.blaauwendraad.recipe_book.web.model.ShoppingListItemDto;
+import dev.blaauwendraad.recipe_book.web.model.ShoppingListMemberDto;
+import dev.blaauwendraad.recipe_book.web.model.ShoppingListOwnerDto;
 import dev.blaauwendraad.recipe_book.web.model.ShoppingListResponse;
-import dev.blaauwendraad.recipe_book.web.model.ShoppingListUserDto;
-import dev.blaauwendraad.recipe_book.web.model.ShoppingListsResponse;
 import dev.blaauwendraad.recipe_book.web.model.UpdateShoppingListItemRequest;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -23,15 +22,15 @@ import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
-import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
+/** The shopping list that the logged-in user currently uses. Every request returns the list as it is afterwards. */
 @ApplicationScoped
-@Path("/api/shopping-lists")
+@Path("/api/shopping-list")
 @RolesAllowed({"admin", "user"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -47,75 +46,68 @@ public class ShoppingListResource {
     }
 
     @GET
-    public ShoppingListsResponse getShoppingLists() {
-        return new ShoppingListsResponse(shoppingListService.getShoppingLists(currentUserId()).stream()
-                .map(ShoppingListResource::toDto)
-                .toList());
+    public ShoppingListResponse getShoppingList() {
+        return toResponse(shoppingListService.getShoppingList(currentUserId()));
     }
 
     @POST
-    public ShoppingListResponse createShoppingList(@Valid @NotNull SaveShoppingListRequest request)
+    @Path("/items")
+    public ShoppingListResponse addItems(@Valid @NotNull AddShoppingListItemsRequest request)
             throws ShoppingListException {
-        return toResponse(shoppingListService.createShoppingList(currentUserId(), request.name()));
-    }
-
-    @PUT
-    @Path("/{shoppingListId}")
-    public ShoppingListResponse renameShoppingList(
-            @PathParam("shoppingListId") Long shoppingListId, @Valid @NotNull SaveShoppingListRequest request) {
-        return toResponse(shoppingListService.renameShoppingList(currentUserId(), shoppingListId, request.name()));
-    }
-
-    @DELETE
-    @Path("/{shoppingListId}")
-    public void deleteShoppingList(@PathParam("shoppingListId") Long shoppingListId) {
-        shoppingListService.deleteShoppingList(currentUserId(), shoppingListId);
-    }
-
-    @POST
-    @Path("/{shoppingListId}/members")
-    public ShoppingListResponse addMember(
-            @PathParam("shoppingListId") Long shoppingListId, @Valid @NotNull AddShoppingListMemberRequest request)
-            throws ShoppingListException {
-        return toResponse(shoppingListService.addMember(currentUserId(), shoppingListId, request.username()));
-    }
-
-    @DELETE
-    @Path("/{shoppingListId}/members/{memberId}")
-    public void removeMember(@PathParam("shoppingListId") Long shoppingListId, @PathParam("memberId") Long memberId) {
-        shoppingListService.removeMember(currentUserId(), shoppingListId, memberId);
-    }
-
-    @POST
-    @Path("/{shoppingListId}/items")
-    public ShoppingListResponse addItems(
-            @PathParam("shoppingListId") Long shoppingListId, @Valid @NotNull AddShoppingListItemsRequest request)
-            throws ShoppingListException {
-        return toResponse(shoppingListService.addItems(currentUserId(), shoppingListId, request.descriptions()));
+        return toResponse(shoppingListService.addItems(currentUserId(), request.descriptions()));
     }
 
     @PATCH
-    @Path("/{shoppingListId}/items/{itemId}")
+    @Path("/items/{itemId}")
     public ShoppingListResponse updateItem(
-            @PathParam("shoppingListId") Long shoppingListId,
-            @PathParam("itemId") Long itemId,
-            @Valid @NotNull UpdateShoppingListItemRequest request)
+            @PathParam("itemId") Long itemId, @Valid @NotNull UpdateShoppingListItemRequest request)
             throws ShoppingListException {
-        return toResponse(shoppingListService.updateItem(
-                currentUserId(), shoppingListId, itemId, request.description(), request.checked()));
+        return toResponse(
+                shoppingListService.updateItem(currentUserId(), itemId, request.description(), request.checked()));
     }
 
     @DELETE
-    @Path("/{shoppingListId}/items/{itemId}")
-    public ShoppingListResponse deleteItem(
-            @PathParam("shoppingListId") Long shoppingListId, @PathParam("itemId") Long itemId) {
-        return toResponse(shoppingListService.deleteItem(currentUserId(), shoppingListId, itemId));
+    @Path("/items/{itemId}")
+    public ShoppingListResponse deleteItem(@PathParam("itemId") Long itemId) {
+        return toResponse(shoppingListService.deleteItem(currentUserId(), itemId));
     }
 
     @DELETE
-    @Path("/{shoppingListId}/checked-items")
-    public ShoppingListResponse deleteCheckedItems(@PathParam("shoppingListId") Long shoppingListId) {
-        return toResponse(shoppingListService.deleteCheckedItems(currentUserId(), shoppingListId));
+    @Path("/checked-items")
+    public ShoppingListResponse deleteCheckedItems() {
+        return toResponse(shoppingListService.deleteCheckedItems(currentUserId()));
+    }
+
+    @POST
+    @Path("/members")
+    public ShoppingListResponse invite(@Valid @NotNull InviteToShoppingListRequest request)
+            throws ShoppingListException {
+        return toResponse(shoppingListService.invite(currentUserId(), request.username()));
+    }
+
+    @DELETE
+    @Path("/members/{memberId}")
+    public ShoppingListResponse removeMember(@PathParam("memberId") Long memberId) {
+        return toResponse(shoppingListService.removeMember(currentUserId(), memberId));
+    }
+
+    @POST
+    @Path("/invitations/{invitationId}/accept")
+    public ShoppingListResponse acceptInvitation(@PathParam("invitationId") Long invitationId)
+            throws ShoppingListException {
+        return toResponse(shoppingListService.acceptInvitation(currentUserId(), invitationId));
+    }
+
+    @DELETE
+    @Path("/invitations/{invitationId}")
+    public ShoppingListResponse declineInvitation(@PathParam("invitationId") Long invitationId) {
+        return toResponse(shoppingListService.declineInvitation(currentUserId(), invitationId));
+    }
+
+    @POST
+    @Path("/leave")
+    public ShoppingListResponse leaveSharedList() {
+        return toResponse(shoppingListService.leaveSharedList(currentUserId()));
     }
 
     private Long currentUserId() {
@@ -123,21 +115,17 @@ public class ShoppingListResource {
     }
 
     private static ShoppingListResponse toResponse(ShoppingList shoppingList) {
-        return new ShoppingListResponse(toDto(shoppingList));
-    }
-
-    private static ShoppingListDto toDto(ShoppingList shoppingList) {
-        return new ShoppingListDto(
-                shoppingList.id(),
-                shoppingList.name(),
-                toDto(shoppingList.owner()),
-                shoppingList.members().stream().map(ShoppingListResource::toDto).toList(),
+        return new ShoppingListResponse(new ShoppingListDto(
+                new ShoppingListOwnerDto(
+                        shoppingList.owner().userId(), shoppingList.owner().username()),
+                shoppingList.members().stream()
+                        .map(member -> new ShoppingListMemberDto(member.userId(), member.username(), member.accepted()))
+                        .toList(),
                 shoppingList.items().stream()
                         .map(item -> new ShoppingListItemDto(item.id(), item.description(), item.checked()))
-                        .toList());
-    }
-
-    private static ShoppingListUserDto toDto(ShoppingListUser user) {
-        return new ShoppingListUserDto(user.id(), user.username());
+                        .toList(),
+                shoppingList.invitations().stream()
+                        .map(invitation -> new ShoppingListInvitationDto(invitation.id(), invitation.ownerName()))
+                        .toList()));
     }
 }
