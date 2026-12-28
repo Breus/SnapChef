@@ -5,6 +5,7 @@ import dev.blaauwendraad.recipe_book.service.exception.ShoppingListException;
 import dev.blaauwendraad.recipe_book.service.model.ShoppingList;
 import dev.blaauwendraad.recipe_book.web.model.AddShoppingListItemsRequest;
 import dev.blaauwendraad.recipe_book.web.model.InviteToShoppingListRequest;
+import dev.blaauwendraad.recipe_book.web.model.InviteeSuggestionsResponse;
 import dev.blaauwendraad.recipe_book.web.model.ShoppingListDto;
 import dev.blaauwendraad.recipe_book.web.model.ShoppingListInvitationDto;
 import dev.blaauwendraad.recipe_book.web.model.ShoppingListItemDto;
@@ -17,6 +18,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -25,10 +27,11 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
-/** The shopping list that the logged-in user currently uses. Every request returns the list as it is afterwards. */
+/** The shopping list that the logged-in user currently uses. Every change returns the list as it is afterwards. */
 @ApplicationScoped
 @Path("/api/shopping-list")
 @RolesAllowed({"admin", "user"})
@@ -54,7 +57,8 @@ public class ShoppingListResource {
     @Path("/items")
     public ShoppingListResponse addItems(@Valid @NotNull AddShoppingListItemsRequest request)
             throws ShoppingListException {
-        return toResponse(shoppingListService.addItems(currentUserId(), request.descriptions()));
+        return toResponse(shoppingListService.addItems(
+                currentUserId(), request.descriptions(), Boolean.TRUE.equals(request.checked())));
     }
 
     @PATCH
@@ -64,6 +68,13 @@ public class ShoppingListResource {
             throws ShoppingListException {
         return toResponse(
                 shoppingListService.updateItem(currentUserId(), itemId, request.description(), request.checked()));
+    }
+
+    /** Empties the list. Items that were added after the last one that the user has seen stay on it. */
+    @DELETE
+    @Path("/items")
+    public ShoppingListResponse deleteItems(@QueryParam("lastSeenItemId") @NotNull Long lastSeenItemId) {
+        return toResponse(shoppingListService.deleteItemsUpTo(currentUserId(), lastSeenItemId));
     }
 
     @DELETE
@@ -76,6 +87,12 @@ public class ShoppingListResource {
     @Path("/checked-items")
     public ShoppingListResponse deleteCheckedItems() {
         return toResponse(shoppingListService.deleteCheckedItems(currentUserId()));
+    }
+
+    @GET
+    @Path("/invitee-suggestions")
+    public InviteeSuggestionsResponse suggestInvitees(@QueryParam("text") @NotNull @Size(max = 50) String text) {
+        return new InviteeSuggestionsResponse(shoppingListService.suggestInvitees(currentUserId(), text));
     }
 
     @POST

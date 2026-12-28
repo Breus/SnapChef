@@ -52,7 +52,8 @@ async function change(request: () => Promise<ShoppingList>) {
     }
 }
 
-const addItems = (descriptions: string[]) => change(() => addShoppingListItems(descriptions));
+const addItems = (descriptions: string[], checked = false) =>
+    change(() => addShoppingListItems(descriptions, checked));
 
 /** Shows the item as checked or unchecked right away, before it is saved. */
 function setItemChecked(itemId: number, checked: boolean) {

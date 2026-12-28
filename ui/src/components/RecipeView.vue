@@ -120,21 +120,18 @@ onMounted(loadRecipe);
                             :title="isFavorite ? messages.recipe.unsave : messages.recipe.save" @click="favorite">
                         <AppIcon name="heart" :filled="isFavorite"/>
                     </button>
-                    <button type="button" class="button button-quiet px-2.5 text-accent" :aria-label="messages.shopping.addToList"
-                            :title="messages.shopping.addToList" @click="addToShoppingList">
-                        <AppIcon name="cart"/>
-                    </button>
-                    <router-link v-if="isOwn" :to="`${recipePath}/edit`" class="button button-quiet px-2.5 text-accent"
-                                 :aria-label="messages.recipe.edit" :title="messages.recipe.edit">
-                        <AppIcon name="pencil"/>
-                    </router-link>
                 </div>
                 <p v-if="favoriteError" role="alert" class="alert-error mt-3">{{ favoriteError }}</p>
             </header>
 
             <div class="mt-3 grid items-start gap-3 sm:mt-4 sm:gap-4 @2xl:grid-cols-[2fr_3fr]">
                 <section class="panel p-5 sm:p-6 @2xl:sticky @2xl:top-4">
-                    <h2 class="mb-1 text-xl font-bold">{{ messages.ingredients }}</h2>
+                    <div class="mb-1 flex flex-wrap items-center justify-between gap-x-2">
+                        <h2 class="text-xl font-bold">{{ messages.ingredients }}</h2>
+                        <button type="button" class="button button-quiet -mr-3 px-3 whitespace-nowrap text-accent" @click="addToShoppingList">
+                            <AppIcon name="cart" class="h-5! w-5!"/> {{ messages.shopping.addToListShort }}
+                        </button>
+                    </div>
                     <IngredientChecklist v-model="checkedIngredients" :ingredients="recipe.ingredients"/>
                 </section>
                 <section class="panel p-5 sm:p-6">
@@ -149,7 +146,10 @@ onMounted(loadRecipe);
             </div>
 
             <footer class="mt-4 flex min-h-11 flex-wrap items-center gap-x-2 px-2 text-sm text-muted">
-                <button v-if="isOwn" type="button" class="button button-quiet px-3" @click="isAskingToDelete = true">{{ messages.recipe.delete }}</button>
+                <template v-if="isOwn">
+                    <router-link :to="`${recipePath}/edit`" class="button button-quiet px-3">{{ messages.recipe.edit }}</router-link>
+                    <button type="button" class="button button-quiet px-3" @click="isAskingToDelete = true">{{ messages.recipe.delete }}</button>
+                </template>
                 <span v-else-if="recipe.author">{{ messages.recipe.addedBy(recipe.author.username) }}</span>
                 <button type="button" class="button button-quiet px-3" @click="downloadAsText(recipe, messages)">{{ messages.recipe.download }}</button>
             </footer>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {computed, ref} from "vue";
-import {inviteToShoppingList, leaveSharedShoppingList, removeShoppingListMember} from "../api/shoppingListApi.ts";
+import {computed, onUnmounted, ref, watch} from "vue";
+import {inviteToShoppingList, leaveSharedShoppingList, removeShoppingListMember, suggestInvitees} from "../api/shoppingListApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
 import {useLanguage} from "../i18n/useLanguage.ts";
 import type ShoppingList from "../models/domain/ShoppingList.ts";
@@ -20,12 +20,32 @@ const others = computed(() => [
     ...(isOwner.value ? [] : [list.owner.username]),
     ...list.members.filter((member) => member.accepted && member.userId !== userId.value).map((member) => member.username),
 ]);
+const SUGGESTION_DELAY_MS = 250;
 const username = ref("");
+/** The usernames that match what is typed. It is null until they are known. */
+const suggestions = ref<string[] | null>(null);
+let suggestionTimer: number | undefined;
 
-const invite = async () => {
-    const invitedName = username.value.trim();
+watch(username, (text) => {
+    window.clearTimeout(suggestionTimer);
+    suggestions.value = null;
+    if (text.trim().length < 2) return;
+    suggestionTimer = window.setTimeout(async () => {
+        try {
+            const usernames = await suggestInvitees(text.trim());
+            if (text === username.value) suggestions.value = usernames;
+        } catch (error) {
+            // The username can still be typed in full.
+            console.error("Failed to load suggestions:", error);
+        }
+    }, SUGGESTION_DELAY_MS);
+});
+onUnmounted(() => window.clearTimeout(suggestionTimer));
+
+const invite = async (invitedName: string) => {
     if (invitedName && (await attempt(() => inviteToShoppingList(invitedName)))) username.value = "";
 };
+const inviteTyped = () => invite((suggestions.value?.length === 1 && suggestions.value[0]) || username.value.trim());
 </script>
 
 <template>
@@ -45,12 +65,20 @@ const invite = async () => {
                         </button>
                     </li>
                 </ul>
-                <form @submit.prevent="invite">
+                <form @submit.prevent="inviteTyped">
                     <label for="share-with" class="label">{{ messages.shopping.shareWith }}</label>
-                    <div class="flex flex-wrap gap-2">
-                        <input id="share-with" v-model="username" type="text" maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false"
-                               enterkeyhint="done" :placeholder="messages.register.username" class="field w-40! min-w-0 flex-1"/>
-                        <button type="submit" class="button">{{ messages.shopping.invite }}</button>
+                    <input id="share-with" v-model="username" type="text" maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false"
+                           enterkeyhint="done" :placeholder="messages.register.username" class="field"/>
+                    <div aria-live="polite">
+                        <ul v-if="suggestions?.length" class="mt-2 overflow-hidden rounded-lg border border-line">
+                            <li v-for="suggestion in suggestions" :key="suggestion" class="border-b border-line last:border-0">
+                                <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 px-3 text-left -outline-offset-3 hover:bg-soft" @click="invite(suggestion)">
+                                    <span class="min-w-0 wrap-anywhere">{{ suggestion }}</span>
+                                    <span class="shrink-0 font-semibold text-accent">{{ messages.shopping.invite }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                        <p v-else-if="suggestions" class="mt-2 text-muted">{{ messages.shopping.nobodyFound }}</p>
                     </div>
                 </form>
             </template>

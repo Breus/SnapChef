@@ -5,6 +5,7 @@ import {
     declineShoppingListInvitation,
     deleteCheckedShoppingListItems,
     deleteShoppingListItem,
+    deleteShoppingListItemsUpTo,
     updateShoppingListItem,
 } from "../api/shoppingListApi.ts";
 import {describeError} from "../api/describeError.ts";
@@ -26,7 +27,7 @@ const checkedItems = computed(() => list.value?.items.filter((item) => item.chec
 
 const error = ref<string | null>(null);
 const newItem = ref("");
-const removedItem = ref<ShoppingListItem | null>(null);
+const removedItems = ref<ShoppingListItem[]>([]);
 
 const succeeds = async (request: Promise<void>) => {
     error.value = null;
@@ -56,14 +57,23 @@ const addPastedItems = (event: ClipboardEvent) => {
     succeeds(addItems(descriptions.map((description) => description.slice(0, ITEM_MAX_LENGTH))));
 };
 
-const removeItem = async (item: ShoppingListItem) => {
-    if (await attempt(() => deleteShoppingListItem(item.id))) removedItem.value = item;
+/** Removes items and offers to put them back. */
+const remove = async (items: ShoppingListItem[], request: () => Promise<ShoppingList>) => {
+    if (await attempt(request)) removedItems.value = items;
 };
 
-const undoRemove = () => {
-    if (!removedItem.value) return;
-    succeeds(addItems([removedItem.value.description]));
-    removedItem.value = null;
+const removeAll = () => {
+    const items = list.value?.items ?? [];
+    return remove(items, () => deleteShoppingListItemsUpTo(Math.max(...items.map((item) => item.id))));
+};
+
+const undoRemove = async () => {
+    const items = removedItems.value;
+    removedItems.value = [];
+    for (const checked of [false, true]) {
+        const descriptions = items.filter((item) => item.checked === checked).map((item) => item.description);
+        if (descriptions.length) await succeeds(addItems(descriptions, checked));
+    }
 };
 </script>
 
@@ -86,28 +96,31 @@ const undoRemove = () => {
         </form>
         <p v-if="error" role="alert" class="alert-error mb-3">{{ error }}</p>
         <div aria-live="polite">
-            <div v-if="removedItem" class="mb-3 flex items-center justify-between rounded-card bg-soft pl-3 text-sm">
-                <span class="min-w-0 truncate">{{ messages.form.removed(removedItem.description) }}</span>
+            <div v-if="removedItems.length" class="mb-3 flex items-center justify-between rounded-card bg-soft pl-3 text-sm">
+                <span class="min-w-0 truncate">{{ removedItems.length === 1 ? messages.form.removed(removedItems[0]?.description ?? "") : messages.shopping.removedCount(removedItems.length) }}</span>
                 <button type="button" class="h-11 shrink-0 px-4 font-semibold text-accent" @click="undoRemove">{{ messages.form.undo }}</button>
             </div>
         </div>
 
+        <p v-if="!list.items.length" class="mb-5 px-1 py-4 text-muted">{{ messages.shopping.empty }}</p>
         <ul v-if="openItems.length" class="panel mb-5">
             <ShoppingListItemRow v-for="item in openItems" :key="item.id" :item="item" @check="succeeds(setItemChecked(item.id, $event))"
-                                 @rename="(description) => attempt(() => updateShoppingListItem(item.id, {description}))" @remove="removeItem(item)"/>
+                                 @rename="(description) => attempt(() => updateShoppingListItem(item.id, {description}))" @remove="remove([item], () => deleteShoppingListItem(item.id))"/>
         </ul>
-        <p v-else class="mb-5 px-1 py-4 text-muted">{{ checkedItems.length ? messages.shopping.allChecked : messages.shopping.empty }}</p>
 
         <section v-if="checkedItems.length" class="mb-5">
             <div class="flex items-center justify-between gap-2 px-1">
-                <h2 class="font-semibold text-muted">{{ messages.shopping.checked }}</h2>
-                <button type="button" class="button button-quiet px-3 text-accent" @click="attempt(deleteCheckedShoppingListItems)">{{ messages.shopping.removeChecked }}</button>
+                <h2 class="font-semibold text-muted">{{ openItems.length ? messages.shopping.checked : messages.shopping.allChecked }}</h2>
+                <button type="button" class="button button-quiet px-3 text-accent" @click="remove(checkedItems, deleteCheckedShoppingListItems)">{{ openItems.length ? messages.shopping.removeChecked : messages.shopping.emptyList }}</button>
             </div>
             <ul class="panel">
                 <ShoppingListItemRow v-for="item in checkedItems" :key="item.id" :item="item" @check="succeeds(setItemChecked(item.id, $event))"
-                                     @rename="(description) => attempt(() => updateShoppingListItem(item.id, {description}))" @remove="removeItem(item)"/>
+                                     @rename="(description) => attempt(() => updateShoppingListItem(item.id, {description}))" @remove="remove([item], () => deleteShoppingListItem(item.id))"/>
             </ul>
         </section>
+        <div v-else-if="openItems.length" class="-mt-3 mb-3 flex justify-end px-1">
+            <button type="button" class="button button-quiet px-3 text-accent" @click="removeAll">{{ messages.shopping.emptyList }}</button>
+        </div>
 
         <ShoppingListSharing :list="list" :attempt="attempt"/>
     </div>

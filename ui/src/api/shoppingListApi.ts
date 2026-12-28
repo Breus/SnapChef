@@ -10,14 +10,23 @@ const listOf = async (response: Promise<ShoppingListResponse>): Promise<Shopping
 
 export const getShoppingList = () => listOf(get(PATH, auth));
 
-export const addShoppingListItems = (descriptions: string[]) => listOf(post(`${PATH}/items`, { descriptions }, auth));
+export const addShoppingListItems = (descriptions: string[], checked = false) =>
+    listOf(post(`${PATH}/items`, { descriptions, checked }, auth));
 
 export const updateShoppingListItem = (itemId: number, changes: Partial<Omit<ShoppingListItem, "id">>) =>
     listOf(patch(`${PATH}/items/${itemId}`, changes, auth));
 
 export const deleteShoppingListItem = (itemId: number) => listOf(del(`${PATH}/items/${itemId}`, auth));
 
+/** Empties the list, except for items that were added after the last one that the user has seen. */
+export const deleteShoppingListItemsUpTo = (lastSeenItemId: number) =>
+    listOf(del(`${PATH}/items?lastSeenItemId=${lastSeenItemId}`, auth));
+
 export const deleteCheckedShoppingListItems = () => listOf(del(`${PATH}/checked-items`, auth));
+
+/** Finds usernames that start with the text, of people the user can still invite. */
+export const suggestInvitees = async (text: string): Promise<string[]> =>
+    (await get<{ usernames: string[] }>(`${PATH}/invitee-suggestions?text=${encodeURIComponent(text)}`, auth)).usernames;
 
 export const inviteToShoppingList = (username: string) => listOf(post(`${PATH}/members`, { username }, auth));
 
