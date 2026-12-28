@@ -129,6 +129,7 @@ public class RecipeService {
             throw new IllegalArgumentException(
                     "User with userId " + userId + " is not the author of the recipe with recipeId " + recipeId);
         }
+        userAccount.favoriteRecipes.remove(recipeEntity);
         recipeRepository.deleteById(recipeId);
     }
 
