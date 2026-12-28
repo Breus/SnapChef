@@ -21,6 +21,14 @@ const goToStep = (index: number) => {
     showIngredients.value = false;
 };
 
+/** Goes to the next step when the right half is tapped, and to the previous step for the left half. */
+const goToTappedSide = (event: MouseEvent) => {
+    // Selecting text also ends with a click.
+    if (window.getSelection()?.isCollapsed === false) return;
+    const {left, width} = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    goToStep(stepIndex.value + (event.clientX < left + width / 2 ? -1 : 1));
+};
+
 let wakeLock: WakeLockSentinel | null = null;
 let isClosed = false;
 
@@ -65,7 +73,10 @@ onUnmounted(() => {
                     <h2 class="mb-3 text-xl font-bold">{{ messages.ingredients }}</h2>
                     <IngredientChecklist v-model="checkedIngredients" :ingredients="recipe.ingredients"/>
                 </aside>
-                <div class="min-w-0 flex-1 flex-col overflow-y-auto p-6 sm:p-12 lg:flex" :class="showIngredients ? 'hidden' : 'flex'">
+                <!-- biome-ignore lint/a11y/noStaticElementInteractions: the buttons and arrow keys do the same -->
+                <!-- biome-ignore lint/a11y/useKeyWithClickEvents: the buttons and arrow keys do the same -->
+                <div class="min-w-0 flex-1 touch-manipulation flex-col overflow-y-auto p-6 sm:p-12 lg:flex" :class="showIngredients ? 'hidden' : 'flex'"
+                     @click="goToTappedSide">
                     <div class="m-auto w-full max-w-3xl wrap-anywhere" aria-live="polite">
                         <p class="mb-4 text-lg text-muted">{{ messages.cooking.stepOf(stepIndex + 1, recipe.preparationSteps.length) }}</p>
                         <p class="text-3xl leading-snug sm:text-4xl lg:text-5xl lg:leading-tight">{{ step?.description }}</p>
