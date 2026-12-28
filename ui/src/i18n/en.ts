@@ -86,7 +86,7 @@ export const en = {
         delete: "Delete",
         addedBy: (author: string) => `Added by ${author}`,
         deleteTitle: "Delete this recipe?",
-        deleteMessage: (title: string) => `“${title}” will be gone for good.`,
+        deleteMessage: (title: string) => `“${title}” will be gone for good, also for others who saved it.`,
         notFoundTitle: "This recipe isn't on the menu",
         notFoundMessage: "It may have been deleted, or the link is incorrect.",
         failedTitle: "We couldn't load this recipe",

@@ -88,7 +88,7 @@ export const nl: Messages = {
         delete: "Verwijderen",
         addedBy: (author) => `Toegevoegd door ${author}`,
         deleteTitle: "Dit recept verwijderen?",
-        deleteMessage: (title) => `“${title}” is dan voorgoed weg.`,
+        deleteMessage: (title) => `“${title}” is dan voorgoed weg, ook voor anderen die het hebben bewaard.`,
         notFoundTitle: "Dit recept staat niet op het menu",
         notFoundMessage: "Misschien is het verwijderd, of klopt de link niet.",
         failedTitle: "We konden dit recept niet laden",
