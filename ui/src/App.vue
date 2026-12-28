@@ -15,7 +15,9 @@ const openFilter = useOpenFilter();
 
 const isEditing = computed(() => route.name === "CreateRecipe" || route.name === "EditRecipe");
 const isShown = (name: RecipeFilter) => (route.name === "RecipeList" && filter.value === name ? "page" : undefined);
-const itemClass = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-card text-[0.6875rem] min-[22rem]:text-xs font-semibold text-muted hover:text-ink aria-[current=page]:text-accent lg:w-20 lg:flex-none lg:py-2 lg:aria-[current=page]:bg-soft";
+/** Whether the page is reached through "more" on phones. */
+const isInMore = computed(() => route.name === "More" || route.name === "Profile" || route.name === "Login" || isShown("MY") !== undefined);
+const itemClass = "flex min-h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-card text-sm font-semibold sm:text-xs text-muted hover:text-ink aria-[current=page]:text-accent lg:w-20 lg:flex-none lg:py-2 lg:aria-[current=page]:bg-soft";
 
 onMounted(loadRecipes);
 </script>
@@ -31,14 +33,15 @@ onMounted(loadRecipes);
              class="sticky bottom-0 z-20 flex border-t border-line bg-surface px-1 pb-[env(safe-area-inset-bottom)] lg:top-0 lg:h-dvh lg:flex-col lg:gap-1 lg:overflow-y-auto lg:border-t-0 lg:border-r lg:p-2">
             <button type="button" :class="itemClass" :aria-current="isShown('ALL')" @click="openFilter('ALL')"><AppIcon name="book"/>{{ messages.menu.recipes }}</button>
             <button type="button" :class="itemClass" :aria-current="isShown('FAVORITES')" @click="openFilter('FAVORITES')"><AppIcon name="heart"/>{{ messages.menu.saved }}</button>
-            <router-link to="/recipe/create" :class="itemClass" class="lg:order-first lg:mb-2">
+            <router-link to="/shopping-lists" :class="itemClass" :aria-current="route.path.startsWith('/shopping-lists') ? 'page' : undefined"><AppIcon name="cart"/>{{ messages.menu.shopping }}</router-link>
+            <router-link to="/recipe/create" :class="itemClass" class="max-sm:hidden lg:order-first lg:mb-2">
                 <span class="flex h-8 w-12 items-center justify-center rounded-full bg-accent text-white"><AppIcon name="plus"/></span>{{ messages.menu.create }}
             </router-link>
-            <button type="button" :class="itemClass" :aria-current="isShown('MY')" @click="openFilter('MY')"><AppIcon name="pencil"/>{{ messages.menu.mine }}</button>
-            <router-link to="/shopping-lists" :class="itemClass" :aria-current="route.path.startsWith('/shopping-lists') ? 'page' : undefined"><AppIcon name="cart"/>{{ messages.menu.shopping }}</router-link>
-            <router-link :to="isLoggedIn() ? '/profile' : '/login'" :class="itemClass" class="lg:mt-auto">
+            <button type="button" :class="itemClass" class="max-sm:hidden" :aria-current="isShown('MY')" @click="openFilter('MY')"><AppIcon name="pencil"/>{{ messages.menu.mine }}</button>
+            <router-link :to="isLoggedIn() ? '/profile' : '/login'" :class="itemClass" class="max-sm:hidden lg:mt-auto">
                 <AppIcon name="person"/>{{ isLoggedIn() ? messages.menu.profile : messages.menu.login }}
             </router-link>
+            <router-link to="/more" :class="itemClass" class="sm:hidden" :aria-current="isInMore ? 'page' : undefined"><AppIcon name="more"/>{{ messages.menu.more }}</router-link>
         </nav>
     </div>
 </template>

@@ -22,6 +22,7 @@ export const en = {
         create: "New",
         mine: "Mine",
         shopping: "Shopping",
+        more: "More",
         profile: "Profile",
         login: "Log in",
     },
