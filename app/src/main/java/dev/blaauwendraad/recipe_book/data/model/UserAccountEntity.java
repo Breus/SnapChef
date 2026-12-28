@@ -57,4 +57,8 @@ public class UserAccountEntity extends PanacheEntityBase {
             joinColumns = @JoinColumn(name = "user_account_id"),
             inverseJoinColumns = @JoinColumn(name = "recipe_id"))
     public Set<RecipeEntity> favoriteRecipes = new HashSet<>();
+
+    public boolean isAdmin() {
+        return roles.stream().anyMatch(role -> role.roleName == RoleName.admin);
+    }
 }

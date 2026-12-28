@@ -12,7 +12,7 @@ import { confirmEmail, getUser, updateEmail, updateLanguage, updatePassword } fr
 import { submitLogin, submitLogout } from "../api/userAuthenticationApi";
 import type UserAccount from "../models/domain/UserAccount";
 
-const {username, userId, refreshToken, login, logout} = useAuth();
+const {username, userId, refreshToken, isAdmin, login, logout} = useAuth();
 const {language, messages} = useLanguage();
 const router = useRouter();
 const isLoading = ref<boolean>(true);
@@ -251,6 +251,7 @@ const submitPasswordUpdate = async () => {
             </form>
         </details>
 
+        <router-link v-if="isAdmin" to="/users" class="button mb-3 w-full">{{ messages.users.title }}</router-link>
         <InstallApp class="mb-8 max-sm:hidden"/>
         <button type="button" class="button w-full" @click="handleLogout">{{ messages.profile.logout }}</button>
     </div>

@@ -133,10 +133,7 @@ public class RecipeService {
         if (recipeEntity == null) {
             throw new IllegalArgumentException("Recipe with recipeId " + recipeId + " does not exist");
         }
-        if (recipeEntity.author == null || !recipeEntity.author.id.equals(userId)) {
-            throw new IllegalArgumentException(
-                    "User with userId " + userId + " is not the author of the recipe with recipeId " + recipeId);
-        }
+        requireMayChange(userAccount, recipeEntity);
         userAccount.favoriteRecipes.remove(recipeEntity);
         recipeRepository.deleteById(recipeId);
     }
@@ -159,10 +156,7 @@ public class RecipeService {
         if (existingRecipeEntity == null) {
             throw new IllegalArgumentException("Recipe with recipeId " + recipeId + " does not exist");
         }
-        if (existingRecipeEntity.author == null || !existingRecipeEntity.author.id.equals(userId)) {
-            throw new IllegalArgumentException(
-                    "User with userId " + userId + " is not the author of the recipe with recipeId " + recipeId);
-        }
+        requireMayChange(userAccount, existingRecipeEntity);
         recipeRepository.persistRecipeEntity(
                 existingRecipeEntity,
                 existingRecipeEntity.author,
@@ -172,5 +166,13 @@ public class RecipeService {
                 preparationTime,
                 ingredients,
                 preparationSteps);
+    }
+
+    private static void requireMayChange(UserAccountEntity userAccount, RecipeEntity recipe) {
+        boolean isAuthor = recipe.author != null && recipe.author.id.equals(userAccount.id);
+        if (!isAuthor && !userAccount.isAdmin()) {
+            throw new IllegalArgumentException("User with userId " + userAccount.id
+                    + " is not an admin or the author of the recipe with recipeId " + recipe.id);
+        }
     }
 }

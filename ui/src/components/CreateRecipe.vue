@@ -26,7 +26,7 @@ const {messages} = useLanguage();
 const router = useRouter();
 const route = useRoute();
 const {loadRecipes} = useRecipes();
-const {userId} = useAuth();
+const {userId, isAdmin} = useAuth();
 const recipeId = route.params.id ? Number(route.params.id) : null;
 
 const title = ref("");
@@ -125,7 +125,7 @@ const submitForm = async () => {
 const loadRecipe = async (id: number) => {
     try {
         const recipe = await getRecipeById(id);
-        if (recipe.author?.userId !== String(userId.value)) {
+        if (recipe.author?.userId !== String(userId.value) && !isAdmin.value) {
             await router.replace(`/recipe/${id}`);
             return;
         }

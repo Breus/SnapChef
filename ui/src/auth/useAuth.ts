@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Mutex } from "async-mutex";
 import { useLanguage } from "../i18n/useLanguage.ts";
 import type AuthenticationDetails from "./AuthenticationDetails.ts";
@@ -19,6 +19,19 @@ const refreshToken = ref(localStorage.getItem("refreshToken"));
 // Store actual expiry timestamps instead of durations
 const accessTokenExpiry = ref(readNumber("accessTokenExpiry"));
 const refreshTokenExpiry = ref(readNumber("refreshTokenExpiry"));
+
+/** The server decides what admins may do. This only decides what the app shows. */
+const isAdmin = computed(() => readRoles(accessToken.value).includes("admin"));
+
+function readRoles(token: string | null): string[] {
+    const encodedClaims = token?.split(".")[1];
+    if (!encodedClaims) return [];
+    try {
+        return JSON.parse(atob(encodedClaims.replaceAll("-", "+").replaceAll("_", "/"))).groups ?? [];
+    } catch {
+        return [];
+    }
+}
 
 // Follows logging in and out in other tabs.
 window.addEventListener("storage", () => {
@@ -150,6 +163,7 @@ export function useAuth() {
         username,
         accessToken,
         refreshToken,
+        isAdmin,
         isLoggedIn,
         login,
         logout,

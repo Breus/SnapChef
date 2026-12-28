@@ -1,8 +1,10 @@
 package dev.blaauwendraad.recipe_book.repository;
 
 import dev.blaauwendraad.recipe_book.data.model.RecipeEntity;
+import dev.blaauwendraad.recipe_book.data.model.RoleName;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
 import dev.blaauwendraad.recipe_book.service.model.UserRole;
+import dev.blaauwendraad.recipe_book.service.model.UserSummary;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -112,6 +114,20 @@ public class UserRepository implements PanacheRepository<UserAccountEntity> {
                 .stream()
                 .map(user -> user.username)
                 .toList();
+    }
+
+    /** Returns all users, sorted by username. */
+    public List<UserSummary> listSummaries() {
+        return getEntityManager()
+                .createQuery("""
+                        select user.id, user.username, user.emailAddress, user.emailVerified,
+                            case when exists (select 1 from user.roles role where role.roleName = :admin)
+                                then true else false end
+                        from UserAccountEntity user
+                        order by lower(user.username)
+                        """, UserSummary.class)
+                .setParameter("admin", RoleName.admin)
+                .getResultList();
     }
 
     /** Ignores the difference between uppercase and lowercase letters, but prefers an exact match. */

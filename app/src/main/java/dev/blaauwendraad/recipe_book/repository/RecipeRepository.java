@@ -31,7 +31,7 @@ public class RecipeRepository implements PanacheRepository<RecipeEntity> {
     @Transactional
     public Long persistRecipeEntity(
             @Nullable RecipeEntity existingRecipeEntity,
-            UserAccountEntity userAccountEntity,
+            @Nullable UserAccountEntity userAccountEntity,
             String title,
             @Nullable String description,
             Integer numServings,

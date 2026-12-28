@@ -8,6 +8,7 @@ import RecipeListView from "../components/RecipeListView.vue";
 import RecipeView from "../components/RecipeView.vue";
 import ProfileView from "../components/ProfileView.vue";
 import ShoppingListView from "../components/ShoppingListView.vue";
+import UsersView from "../components/UsersView.vue";
 import MoreView from "../components/MoreView.vue";
 import NotFoundView from "../components/NotFoundView.vue";
 import { recipesShown } from "../recipes/useRecipes.ts";
@@ -66,6 +67,12 @@ const routes = [
         component: ProfileView,
         name: "Profile",
         path: "/profile",
+        meta: { requiresLogin: true },
+    },
+    {
+        component: UsersView,
+        name: "Users",
+        path: "/users",
         meta: { requiresLogin: true },
     },
     {
