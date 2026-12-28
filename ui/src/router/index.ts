@@ -8,6 +8,7 @@ import RecipeView from "../components/RecipeView.vue";
 import ProfileView from "../components/ProfileView.vue";
 import ShoppingListsView from "../components/ShoppingListsView.vue";
 import ShoppingListView from "../components/ShoppingListView.vue";
+import MoreView from "../components/MoreView.vue";
 import NotFoundView from "../components/NotFoundView.vue";
 import { recipesShown } from "../recipes/useRecipes.ts";
 import { getLastListPosition, rememberListPosition } from "./recipeListPosition.ts";
@@ -56,6 +57,11 @@ const routes = [
         component: Register,
         name: "Register",
         path: "/register",
+    },
+    {
+        component: MoreView,
+        name: "More",
+        path: "/more",
     },
     {
         component: ProfileView,

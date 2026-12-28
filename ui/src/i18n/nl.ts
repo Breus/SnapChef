@@ -24,6 +24,7 @@ export const nl: Messages = {
         create: "Nieuw",
         mine: "Van mij",
         shopping: "Lijstjes",
+        more: "Meer",
         profile: "Profiel",
         login: "Inloggen",
     },
