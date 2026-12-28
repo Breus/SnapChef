@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import {useLanguage} from "../i18n/useLanguage.ts";
 import LanguageSelect from "./LanguageSelect.vue";
-import {ref} from "vue";
+import {ref, useTemplateRef} from "vue";
 import {describeError} from "../api/describeError.ts";
 import {submitRegistration} from "../api/userAuthenticationApi.ts";
 import ConfirmEmail from "./ConfirmEmail.vue";
+import PasswordField from "./PasswordField.vue";
 
 const {language, messages} = useLanguage();
 const username = ref("");
 const emailAddress = ref("");
 const password = ref("");
-const confirmPassword = ref("");
+const repeatedPassword = ref("");
+const emailInput = useTemplateRef("emailInput");
+const passwordField = useTemplateRef("passwordField");
+const repeatedPasswordField = useTemplateRef("repeatedPasswordField");
 
 const error = ref<string | null>(null);
 const isSubmitting = ref(false);
@@ -44,7 +48,7 @@ const submitForm = async () => {
         if (registerData.emailAddress.length > 100) {
             throw new Error(messages.value.register.emailTooLong);
         }
-        if (password.value !== confirmPassword.value) {
+        if (password.value !== repeatedPassword.value) {
             throw new Error(messages.value.register.passwordsDiffer);
         }
         if (!registerData.password) {
@@ -83,25 +87,22 @@ const submitForm = async () => {
         <ConfirmEmail v-if="credentialsToConfirm" v-bind="credentialsToConfirm"/>
         <template v-else>
             <h1 class="mb-6 text-3xl font-bold">{{ messages.register.title }}</h1>
-            <form novalidate class="space-y-5" @submit.prevent="submitForm">
+            <form novalidate class="space-y-5" @submit.prevent="submitForm" @input="error = null">
                 <div>
                     <label for="username" class="label">{{ messages.register.username }}</label>
-                    <input id="username" v-model="username" type="text" autocomplete="nickname" class="field" aria-describedby="username-hint"/>
+                    <input id="username" v-model="username" type="text" autocomplete="nickname" autocapitalize="none" enterkeyhint="next" class="field"
+                           aria-describedby="username-hint" @keydown.enter.prevent="emailInput?.focus()"/>
                     <p id="username-hint" class="mt-1 text-sm text-muted">{{ messages.register.usernameHint }}</p>
                 </div>
                 <div>
                     <label for="emailaddress" class="label">{{ messages.email }}</label>
-                    <input id="emailaddress" v-model="emailAddress" type="email" autocomplete="username" autocapitalize="none" class="field"/>
+                    <input id="emailaddress" ref="emailInput" v-model="emailAddress" type="email" autocomplete="username" autocapitalize="none"
+                           enterkeyhint="next" class="field" @keydown.enter.prevent="passwordField?.focus()"/>
                 </div>
-                <div>
-                    <label for="password" class="label">{{ messages.password }}</label>
-                    <input id="password" v-model="password" type="password" autocomplete="new-password" class="field" aria-describedby="password-hint"/>
-                    <p id="password-hint" class="mt-1 text-sm text-muted">{{ messages.register.passwordHint }}</p>
-                </div>
-                <div>
-                    <label for="confirmPassword" class="label">{{ messages.register.repeatPassword }}</label>
-                    <input id="confirmPassword" v-model="confirmPassword" type="password" autocomplete="new-password" class="field"/>
-                </div>
+                <PasswordField id="password" ref="passwordField" v-model="password" :label="messages.password" autocomplete="new-password"
+                               :hint="messages.register.passwordHint" :next="() => repeatedPasswordField?.focus()"/>
+                <PasswordField id="confirmPassword" ref="repeatedPasswordField" v-model="repeatedPassword" :label="messages.register.repeatPassword"
+                               autocomplete="new-password"/>
                 <p v-if="error" role="alert" class="alert-error">{{ error }}</p>
                 <button type="submit" class="button button-primary w-full" :disabled="isSubmitting">{{ isSubmitting ? messages.register.submitting : messages.register.submit }}</button>
                 <p class="text-center text-muted">

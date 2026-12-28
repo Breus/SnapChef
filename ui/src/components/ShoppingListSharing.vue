@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import {computed, onUnmounted, ref, watch} from "vue";
+import {computed, nextTick, onUnmounted, ref, watch} from "vue";
 import {inviteToShoppingList, leaveSharedShoppingList, removeShoppingListMember, suggestInvitees} from "../api/shoppingListApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
 import {useLanguage} from "../i18n/useLanguage.ts";
 import type ShoppingList from "../models/domain/ShoppingList.ts";
 import AppIcon from "./AppIcon.vue";
+import {showWhenOpened} from "./showWhenOpened.ts";
 
 const {list, attempt} = defineProps<{
     list: ShoppingList;
@@ -42,6 +43,15 @@ watch(username, (text) => {
 });
 onUnmounted(() => window.clearTimeout(suggestionTimer));
 
+/** Moves the field to the top on a touch screen, so that the on-screen keyboard doesn't cover the suggestions. */
+const hasRoomForSuggestions = ref(false);
+const makeRoomForSuggestions = async (event: FocusEvent) => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    hasRoomForSuggestions.value = true;
+    await nextTick();
+    (event.target as HTMLInputElement).scrollIntoView({block: "start", behavior: "smooth"});
+};
+
 const invite = async (invitedName: string) => {
     if (invitedName && (await attempt(() => inviteToShoppingList(invitedName)))) username.value = "";
 };
@@ -49,7 +59,7 @@ const inviteTyped = () => invite((suggestions.value?.length === 1 && suggestions
 </script>
 
 <template>
-    <details class="panel">
+    <details class="panel scroll-mb-36" @toggle="showWhenOpened">
         <summary class="min-h-11 px-4 py-3 font-semibold wrap-anywhere">
             {{ others.length ? messages.shopping.sharedWith(others.join(", ")) : messages.shopping.shareList }}
         </summary>
@@ -68,11 +78,13 @@ const inviteTyped = () => invite((suggestions.value?.length === 1 && suggestions
                 <form @submit.prevent="inviteTyped">
                     <label for="share-with" class="label">{{ messages.shopping.shareWith }}</label>
                     <input id="share-with" v-model="username" type="text" maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false"
-                           enterkeyhint="done" :placeholder="messages.register.username" class="field"/>
+                           enterkeyhint="done" :placeholder="messages.register.username" class="field scroll-mt-14"
+                           @focus="makeRoomForSuggestions"/>
                     <div aria-live="polite">
                         <ul v-if="suggestions?.length" class="mt-2 overflow-hidden rounded-lg border border-line">
                             <li v-for="suggestion in suggestions" :key="suggestion" class="border-b border-line last:border-0">
-                                <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 px-3 text-left -outline-offset-3 hover:bg-soft" @click="invite(suggestion)">
+                                <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 px-3 text-left -outline-offset-3 hover:bg-soft"
+                                        @mousedown.prevent @click="invite(suggestion)">
                                     <span class="min-w-0 wrap-anywhere">{{ suggestion }}</span>
                                     <span class="shrink-0 font-semibold text-accent">{{ messages.shopping.invite }}</span>
                                 </button>
@@ -85,4 +97,5 @@ const inviteTyped = () => invite((suggestions.value?.length === 1 && suggestions
             <button v-else type="button" class="button w-full" @click="attempt(leaveSharedShoppingList)">{{ messages.shopping.leave }}</button>
         </div>
     </details>
+    <div v-if="hasRoomForSuggestions" class="h-[45vh]"></div>
 </template>
