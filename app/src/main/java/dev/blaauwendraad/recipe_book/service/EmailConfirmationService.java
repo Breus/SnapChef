@@ -2,6 +2,8 @@ package dev.blaauwendraad.recipe_book.service;
 
 import dev.blaauwendraad.recipe_book.data.model.EmailConfirmationEntity;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.email.CodeEmail;
+import dev.blaauwendraad.recipe_book.email.CodePurpose;
 import dev.blaauwendraad.recipe_book.email.EmailSender;
 import dev.blaauwendraad.recipe_book.repository.EmailConfirmationRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
@@ -35,7 +37,8 @@ public class EmailConfirmationService {
 
     /** Sends a code to the email address, in the given language. Any code sent to the user before stops working. */
     @Transactional(rollbackOn = Exception.class)
-    public void sendCode(Long userId, String emailAddress, Language language) throws EmailException {
+    public void sendCode(Long userId, String emailAddress, Language language, CodePurpose purpose)
+            throws EmailException {
         emailLimitService.countEmail(emailAddress);
 
         EmailConfirmationEntity emailConfirmation = emailConfirmationRepository.findByUserIdForUpdate(userId);
@@ -46,21 +49,8 @@ public class EmailConfirmationService {
         String code = emailedCodeService.renew(emailConfirmation, emailAddress);
         emailConfirmationRepository.persistAndFlush(emailConfirmation);
 
-        long validMinutes = EmailedCodeService.CODE_EXPIRY_DURATION.toMinutes();
-        switch (language) {
-            case NL ->
-                emailSender.send(emailAddress, "Je bevestigingscode voor SnapChef", """
-                        Je bevestigingscode voor SnapChef is %s.
-
-                        De code is %d minuten geldig. Heb je deze niet aangevraagd? Dan kun je deze e-mail negeren.
-                        """.formatted(code, validMinutes));
-            case EN ->
-                emailSender.send(emailAddress, "Your SnapChef confirmation code", """
-                        Your SnapChef confirmation code is %s.
-
-                        The code is valid for %d minutes. If you did not request it, you can ignore this e-mail.
-                        """.formatted(code, validMinutes));
-        }
+        emailSender.send(
+                emailAddress, CodeEmail.create(purpose, language, code, EmailedCodeService.CODE_EXPIRY_DURATION));
     }
 
     /**

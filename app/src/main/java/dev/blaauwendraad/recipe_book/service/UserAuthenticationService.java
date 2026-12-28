@@ -2,6 +2,7 @@ package dev.blaauwendraad.recipe_book.service;
 
 import dev.blaauwendraad.recipe_book.data.model.RefreshTokenEntity;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.email.CodePurpose;
 import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.AccessTokenRefreshException;
@@ -82,7 +83,8 @@ public class UserAuthenticationService {
         UserAccountEntity userAccountEntity =
                 userRepository.createUser(username, hashPassword, emailAddress, Set.of(UserRole.user));
         userAccountEntity.language = language;
-        emailConfirmationService.sendCode(userAccountEntity.id, emailAddress, language);
+        emailConfirmationService.sendCode(
+                userAccountEntity.id, emailAddress, language, CodePurpose.CONFIRM_REGISTRATION);
         return UserAccountConverter.toUserAccount(userAccountEntity);
     }
 
@@ -121,7 +123,10 @@ public class UserAuthenticationService {
         UserAccountEntity userAccountEntity = validateCredentials(emailAddress, password);
         if (!userAccountEntity.emailVerified) {
             emailConfirmationService.sendCode(
-                    userAccountEntity.id, userAccountEntity.emailAddress, userAccountEntity.language);
+                    userAccountEntity.id,
+                    userAccountEntity.emailAddress,
+                    userAccountEntity.language,
+                    CodePurpose.CONFIRM_REGISTRATION);
         }
     }
 

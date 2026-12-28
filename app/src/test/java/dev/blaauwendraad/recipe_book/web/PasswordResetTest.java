@@ -53,7 +53,8 @@ class PasswordResetTest {
     void codeReplacesPasswordAndEndsOtherSessions() {
         String refreshToken = confirmRegistration().extract().path("refreshToken");
         String code = requestCode();
-        Assertions.assertThat(emailSender.getSubject(EMAIL_ADDRESS)).isEqualTo("Nieuw wachtwoord voor SnapChef");
+        Assertions.assertThat(emailSender.getMessage(EMAIL_ADDRESS).subject())
+                .isEqualTo(code + " is je code voor een nieuw wachtwoord");
 
         String newRefreshToken = resetPassword(EMAIL_ADDRESS, code, NEW_PASSWORD)
                 .statusCode(200)

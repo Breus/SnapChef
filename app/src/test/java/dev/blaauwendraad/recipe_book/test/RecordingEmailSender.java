@@ -1,8 +1,8 @@
 package dev.blaauwendraad.recipe_book.test;
 
+import dev.blaauwendraad.recipe_book.email.EmailMessage;
 import dev.blaauwendraad.recipe_book.email.EmailSender;
 import dev.blaauwendraad.recipe_book.service.exception.EmailDeliveryException;
-import jakarta.annotation.Nullable;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Alternative;
@@ -18,25 +18,28 @@ import java.util.regex.Pattern;
 public class RecordingEmailSender implements EmailSender {
     private static final Pattern CODE = Pattern.compile("\\b\\d{6}\\b");
     private final Map<String, String> codes = new HashMap<>();
-    private final Map<String, String> subjects = new HashMap<>();
+    private final Map<String, EmailMessage> messages = new HashMap<>();
     private boolean failing;
 
     @Override
-    public void send(String recipient, String subject, String text) throws EmailDeliveryException {
+    public void send(String recipient, EmailMessage message) throws EmailDeliveryException {
         if (failing) {
             throw new EmailDeliveryException("Failing on purpose.");
         }
-        subjects.put(recipient, subject);
-        Matcher matcher = CODE.matcher(text);
+        messages.put(recipient, message);
+        Matcher matcher = CODE.matcher(message.text());
         if (!matcher.find()) {
             throw new IllegalArgumentException("The e-mail contains no code");
         }
         codes.put(recipient, matcher.group());
     }
 
-    @Nullable
-    public String getSubject(String recipient) {
-        return subjects.get(recipient);
+    public EmailMessage getMessage(String recipient) {
+        EmailMessage message = messages.get(recipient);
+        if (message == null) {
+            throw new IllegalStateException("No e-mail was sent to " + recipient);
+        }
+        return message;
     }
 
     public String getCode(String recipient) {
@@ -53,6 +56,7 @@ public class RecordingEmailSender implements EmailSender {
 
     public void reset() {
         codes.clear();
+        messages.clear();
         failing = false;
     }
 }

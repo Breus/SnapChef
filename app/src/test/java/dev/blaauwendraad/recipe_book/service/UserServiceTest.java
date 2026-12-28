@@ -1,6 +1,7 @@
 package dev.blaauwendraad.recipe_book.service;
 
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.email.CodePurpose;
 import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
@@ -73,7 +74,8 @@ class UserServiceTest {
         userService.updateEmail(1L, "newemail@example.com", TEST_PASSWORD);
 
         // Then
-        Mockito.verify(emailConfirmationService).sendCode(1L, "newemail@example.com", Language.NL);
+        Mockito.verify(emailConfirmationService)
+                .sendCode(1L, "newemail@example.com", Language.NL, CodePurpose.CONFIRM_NEW_EMAIL_ADDRESS);
         Assertions.assertThat(userAccountEntity.emailAddress).isEqualTo("testuser@example.com");
     }
 

@@ -2,6 +2,8 @@ package dev.blaauwendraad.recipe_book.service;
 
 import dev.blaauwendraad.recipe_book.data.model.PasswordResetEntity;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.email.CodeEmail;
+import dev.blaauwendraad.recipe_book.email.CodePurpose;
 import dev.blaauwendraad.recipe_book.email.EmailSender;
 import dev.blaauwendraad.recipe_book.repository.PasswordResetRepository;
 import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
@@ -55,23 +57,13 @@ public class PasswordResetService {
         String code = emailedCodeService.renew(passwordReset, userAccount.emailAddress);
         passwordResetRepository.persistAndFlush(passwordReset);
 
-        long validMinutes = EmailedCodeService.CODE_EXPIRY_DURATION.toMinutes();
-        switch (userAccount.language) {
-            case NL ->
-                emailSender.send(
-                        userAccount.emailAddress, "Nieuw wachtwoord voor SnapChef", """
-                        Je code om een nieuw wachtwoord te kiezen voor SnapChef is %s.
-
-                        De code is %d minuten geldig. Heb je deze niet aangevraagd? Dan kun je deze e-mail negeren en blijft je wachtwoord hetzelfde.
-                        """.formatted(code, validMinutes));
-            case EN ->
-                emailSender.send(
-                        userAccount.emailAddress, "New password for SnapChef", """
-                        Your code to choose a new password for SnapChef is %s.
-
-                        The code is valid for %d minutes. If you did not request it, you can ignore this e-mail and your password stays the same.
-                        """.formatted(code, validMinutes));
-        }
+        emailSender.send(
+                userAccount.emailAddress,
+                CodeEmail.create(
+                        CodePurpose.RESET_PASSWORD,
+                        userAccount.language,
+                        code,
+                        EmailedCodeService.CODE_EXPIRY_DURATION));
     }
 
     /**
