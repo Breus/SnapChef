@@ -97,6 +97,13 @@ export const nl: Messages = {
         failedTitle: "We konden dit recept niet laden",
         failedMessage: "Controleer je internetverbinding en probeer het opnieuw.",
     },
+    install: {
+        title: "App installeren",
+        steps: {
+            apple: ["Open SnapChef in Safari.", "Tik op het deelicoon. Dat zit soms achter de drie puntjes.", "Kies ‘Zet op beginscherm’."],
+            android: ["Open het menu van je browser, met de drie puntjes.", "Kies ‘Installeren’ of ‘Toevoegen aan startscherm’."],
+        },
+    },
     shopping: {
         title: "Boodschappenlijst",
         loading: "Boodschappenlijst laden...",
