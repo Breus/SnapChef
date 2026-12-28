@@ -86,6 +86,7 @@ export const nl: Messages = {
         unsave: "Niet meer bewaren",
         edit: "Bewerken",
         delete: "Verwijderen",
+        download: "Download als tekst",
         addedBy: (author) => `Toegevoegd door ${author}`,
         deleteTitle: "Dit recept verwijderen?",
         deleteMessage: (title) => `“${title}” is dan voorgoed weg, ook voor anderen die het hebben bewaard.`,

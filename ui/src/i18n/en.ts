@@ -84,6 +84,7 @@ export const en = {
         unsave: "Remove from saved recipes",
         edit: "Edit",
         delete: "Delete",
+        download: "Download as text",
         addedBy: (author: string) => `Added by ${author}`,
         deleteTitle: "Delete this recipe?",
         deleteMessage: (title: string) => `“${title}” will be gone for good, also for others who saved it.`,

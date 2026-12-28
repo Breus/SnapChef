@@ -7,6 +7,7 @@ import {HttpError} from "../api/httpClient.ts";
 import {deleteRecipeById, getRecipeById} from "../api/recipeApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
 import type Recipe from "../models/domain/Recipe.ts";
+import {downloadAsText} from "../recipes/exportRecipe.ts";
 import {useRecipes} from "../recipes/useRecipes.ts";
 import AppIcon from "./AppIcon.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
@@ -136,6 +137,7 @@ onMounted(loadRecipe);
             <footer class="mt-4 flex min-h-11 flex-wrap items-center gap-x-2 px-2 text-sm text-muted">
                 <button v-if="isOwn" type="button" class="button button-quiet px-3" @click="isAskingToDelete = true">{{ messages.recipe.delete }}</button>
                 <span v-else-if="recipe.author">{{ messages.recipe.addedBy(recipe.author.username) }}</span>
+                <button type="button" class="button button-quiet px-3" @click="downloadAsText(recipe, messages)">{{ messages.recipe.download }}</button>
             </footer>
         </article>
         <CookingMode v-if="isCooking" v-model:checked-ingredients="checkedIngredients" :recipe="recipe" @close="stopCooking"/>
