@@ -38,7 +38,7 @@ class ShoppingListTest {
 
     @Test
     void everyUserHasTheirOwnList() throws ShoppingListException {
-        shoppingListService.addItems(ownerId, List.of(" Milk ", "Eggs"));
+        shoppingListService.addItems(ownerId, List.of(" Milk ", "Eggs"), false);
 
         Assertions.assertThat(itemsOf(ownerId)).containsExactly("Milk", "Eggs");
         Assertions.assertThat(itemsOf(partnerId)).isEmpty();
@@ -46,7 +46,7 @@ class ShoppingListTest {
 
     @Test
     void invitedUserHasNoAccessBeforeAccepting() throws ShoppingListException {
-        shoppingListService.addItems(ownerId, List.of("Milk"));
+        shoppingListService.addItems(ownerId, List.of("Milk"), false);
 
         ShoppingList list = shoppingListService.invite(ownerId, "partner");
 
@@ -60,8 +60,8 @@ class ShoppingListTest {
 
     @Test
     void acceptingCombinesTheLists() throws ShoppingListException {
-        shoppingListService.addItems(ownerId, List.of("Milk"));
-        shoppingListService.addItems(partnerId, List.of("Bread"));
+        shoppingListService.addItems(ownerId, List.of("Milk"), false);
+        shoppingListService.addItems(partnerId, List.of("Bread"), false);
 
         share();
 
@@ -74,13 +74,13 @@ class ShoppingListTest {
     @Test
     void bothCanAddEditTickOffAndDeleteItems() throws ShoppingListException {
         share();
-        ShoppingList list = shoppingListService.addItems(ownerId, List.of("Milk", "Eggs"));
+        ShoppingList list = shoppingListService.addItems(ownerId, List.of("Milk", "Eggs"), false);
         Long milkId = list.items().get(0).id();
         Long eggsId = list.items().get(1).id();
 
         shoppingListService.updateItem(partnerId, milkId, "Oat milk", null);
         shoppingListService.updateItem(partnerId, milkId, null, true);
-        shoppingListService.addItems(partnerId, List.of("Bread"));
+        shoppingListService.addItems(partnerId, List.of("Bread"), false);
         shoppingListService.deleteItem(partnerId, eggsId);
 
         Assertions.assertThat(shoppingListService.getShoppingList(ownerId).items())
@@ -94,9 +94,27 @@ class ShoppingListTest {
     }
 
     @Test
+    void emptyingKeepsItemsThatWereAddedLater() throws ShoppingListException {
+        share();
+        Long lastSeenItemId = shoppingListService
+                .addItems(ownerId, List.of("Milk", "Eggs"), true)
+                .items()
+                .getLast()
+                .id();
+        shoppingListService.addItems(partnerId, List.of("Bread"), false);
+        shoppingListService.addItems(strangerId, List.of("Beer"), false);
+
+        shoppingListService.deleteItemsUpTo(ownerId, lastSeenItemId);
+        shoppingListService.deleteItemsUpTo(ownerId, lastSeenItemId);
+
+        Assertions.assertThat(itemsOf(partnerId)).containsExactly("Bread");
+        Assertions.assertThat(itemsOf(strangerId)).containsExactly("Beer");
+    }
+
+    @Test
     void othersCannotChangeItemsOrAnswerInvitations() throws ShoppingListException {
         Long itemId = shoppingListService
-                .addItems(ownerId, List.of("Milk"))
+                .addItems(ownerId, List.of("Milk"), false)
                 .items()
                 .getFirst()
                 .id();
@@ -130,7 +148,7 @@ class ShoppingListTest {
 
     @Test
     void itemsStayWithTheOwnerWhenSharingEnds() throws ShoppingListException {
-        shoppingListService.addItems(ownerId, List.of("Milk"));
+        shoppingListService.addItems(ownerId, List.of("Milk"), false);
 
         share();
         Assertions.assertThat(shoppingListService.leaveSharedList(partnerId).items())
@@ -188,6 +206,26 @@ class ShoppingListTest {
                         shoppingListService.getShoppingList(partnerId).owner().userId())
                 .isEqualTo(strangerId);
         Assertions.assertThat(shoppingListService.getShoppingList(ownerId).members())
+                .isEmpty();
+    }
+
+    @Test
+    void suggestsOnlyPeopleWhoCanStillBeInvited() throws ShoppingListException {
+        Assertions.assertThat(shoppingListService.suggestInvitees(ownerId, " pART "))
+                .containsExactly("Partner");
+        Assertions.assertThat(shoppingListService.suggestInvitees(ownerId, "p")).isEmpty();
+        Assertions.assertThat(shoppingListService.suggestInvitees(ownerId, "artner"))
+                .isEmpty();
+        Assertions.assertThat(shoppingListService.suggestInvitees(ownerId, "%%"))
+                .isEmpty();
+        Assertions.assertThat(shoppingListService.suggestInvitees(ownerId, "ListOwner"))
+                .isEmpty();
+
+        share();
+
+        Assertions.assertThat(shoppingListService.suggestInvitees(ownerId, "Partner"))
+                .isEmpty();
+        Assertions.assertThat(shoppingListService.suggestInvitees(partnerId, "Stranger"))
                 .isEmpty();
     }
 

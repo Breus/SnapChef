@@ -18,6 +18,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The shopping list of a user: their own, or that of someone whose invitation they accepted. Everyone who uses a list
@@ -27,6 +28,8 @@ import java.util.List;
 public class ShoppingListService {
     private static final int MAX_MEMBERS = 20;
     private static final int MAX_ITEMS = 300;
+    private static final int MIN_SEARCH_LENGTH = 2;
+    private static final int MAX_SUGGESTIONS = 5;
 
     private final UserRepository userRepository;
     private final EntityManager entityManager;
@@ -43,7 +46,7 @@ public class ShoppingListService {
     }
 
     @Transactional
-    public ShoppingList addItems(Long userId, List<String> descriptions) throws ShoppingListException {
+    public ShoppingList addItems(Long userId, List<String> descriptions, boolean checked) throws ShoppingListException {
         ShoppingListEntity shoppingList = getCurrentList(userId);
         if (countItems(shoppingList) + descriptions.size() > MAX_ITEMS) {
             throw new ShoppingListException("There are too many items on the list.");
@@ -52,6 +55,7 @@ public class ShoppingListService {
             ShoppingListItemEntity item = new ShoppingListItemEntity();
             item.shoppingList = shoppingList;
             item.description = description.strip();
+            item.checked = checked;
             item.persist();
         }
         return toShoppingList(shoppingList, userId);
@@ -84,11 +88,34 @@ public class ShoppingListService {
         return toShoppingList(shoppingList, userId);
     }
 
+    /** Deletes the given item and all items that were added before it. */
+    @Transactional
+    public ShoppingList deleteItemsUpTo(Long userId, Long lastItemId) {
+        ShoppingListEntity shoppingList = getCurrentList(userId);
+        ShoppingListItemEntity.delete("id <= ?1 and shoppingList = ?2", lastItemId, shoppingList);
+        return toShoppingList(shoppingList, userId);
+    }
+
     @Transactional
     public ShoppingList deleteCheckedItems(Long userId) {
         ShoppingListEntity shoppingList = getCurrentList(userId);
         ShoppingListItemEntity.delete("checked and shoppingList = ?1", shoppingList);
         return toShoppingList(shoppingList, userId);
+    }
+
+    /** Returns usernames that start with the text, of people the user can still invite. */
+    @Transactional
+    public List<String> suggestInvitees(Long userId, String text) {
+        ShoppingListEntity shoppingList = getCurrentList(userId);
+        if (text.strip().length() < MIN_SEARCH_LENGTH || !shoppingList.owner.id.equals(userId)) {
+            return List.of();
+        }
+        List<Long> excludedUserIds = Stream.concat(
+                        Stream.of(userId),
+                        ShoppingListMemberEntity.<ShoppingListMemberEntity>list("shoppingList", shoppingList).stream()
+                                .map(member -> member.user.id))
+                .toList();
+        return userRepository.findUsernamesStartingWith(text.strip(), excludedUserIds, MAX_SUGGESTIONS);
     }
 
     @Transactional

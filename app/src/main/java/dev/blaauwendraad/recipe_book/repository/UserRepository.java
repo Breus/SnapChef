@@ -102,6 +102,18 @@ public class UserRepository implements PanacheRepository<UserAccountEntity> {
                 .orElse(null);
     }
 
+    /** Returns the usernames that start with the text, for users with a confirmed e-mail address. */
+    public List<String> findUsernamesStartingWith(String text, List<Long> excludedUserIds, int maxResults) {
+        return find(
+                        "emailVerified and locate(lower(?1), lower(username)) = 1 and id not in ?2 order by length(username), username",
+                        text,
+                        excludedUserIds)
+                .page(0, maxResults)
+                .stream()
+                .map(user -> user.username)
+                .toList();
+    }
+
     @Nullable
     public UserAccountEntity findByEmail(String emailAddress) {
         return UserAccountEntity.find("emailAddress", emailAddress).firstResult();
