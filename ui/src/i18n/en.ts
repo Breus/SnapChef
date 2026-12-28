@@ -17,10 +17,10 @@ export const en = {
     enterCodeSentTo: "Enter the 6-digit code we sent to",
     menu: {
         label: "Main",
-        recipes: "Recipes",
+        recipes: "All recipes",
         saved: "Saved",
         create: "New",
-        mine: "Mine",
+        mine: "My recipes",
         shopping: "Shopping",
         more: "More",
         profile: "Profile",
