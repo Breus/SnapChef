@@ -6,6 +6,8 @@ import Register from "../components/RegisterView.vue";
 import RecipeListView from "../components/RecipeListView.vue";
 import RecipeView from "../components/RecipeView.vue";
 import ProfileView from "../components/ProfileView.vue";
+import ShoppingListsView from "../components/ShoppingListsView.vue";
+import ShoppingListView from "../components/ShoppingListView.vue";
 import NotFoundView from "../components/NotFoundView.vue";
 import { recipesShown } from "../recipes/useRecipes.ts";
 import { getLastListPosition, rememberListPosition } from "./recipeListPosition.ts";
@@ -31,6 +33,18 @@ const routes = [
         component: CreateRecipe,
         name: "EditRecipe",
         path: "/recipe/:id(\\d+)/edit",
+        meta: { requiresLogin: true },
+    },
+    {
+        component: ShoppingListsView,
+        name: "ShoppingLists",
+        path: "/shopping-lists",
+        meta: { requiresLogin: true },
+    },
+    {
+        component: ShoppingListView,
+        name: "ShoppingList",
+        path: "/shopping-lists/:id(\\d+)",
         meta: { requiresLogin: true },
     },
     {

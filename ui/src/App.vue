@@ -15,7 +15,7 @@ const openFilter = useOpenFilter();
 
 const isEditing = computed(() => route.name === "CreateRecipe" || route.name === "EditRecipe");
 const isShown = (name: RecipeFilter) => (route.name === "RecipeList" && filter.value === name ? "page" : undefined);
-const itemClass = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-card text-xs font-semibold text-muted hover:text-ink aria-[current=page]:text-accent lg:w-20 lg:flex-none lg:py-2 lg:aria-[current=page]:bg-soft";
+const itemClass = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-card text-[0.6875rem] min-[22rem]:text-xs font-semibold text-muted hover:text-ink aria-[current=page]:text-accent lg:w-20 lg:flex-none lg:py-2 lg:aria-[current=page]:bg-soft";
 
 onMounted(loadRecipes);
 </script>
@@ -35,6 +35,7 @@ onMounted(loadRecipes);
                 <span class="flex h-8 w-12 items-center justify-center rounded-full bg-accent text-white"><AppIcon name="plus"/></span>{{ messages.menu.create }}
             </router-link>
             <button type="button" :class="itemClass" :aria-current="isShown('MY')" @click="openFilter('MY')"><AppIcon name="pencil"/>{{ messages.menu.mine }}</button>
+            <router-link to="/shopping-lists" :class="itemClass" :aria-current="route.path.startsWith('/shopping-lists') ? 'page' : undefined"><AppIcon name="cart"/>{{ messages.menu.shopping }}</router-link>
             <router-link :to="isLoggedIn() ? '/profile' : '/login'" :class="itemClass" class="lg:mt-auto">
                 <AppIcon name="person"/>{{ isLoggedIn() ? messages.menu.profile : messages.menu.login }}
             </router-link>

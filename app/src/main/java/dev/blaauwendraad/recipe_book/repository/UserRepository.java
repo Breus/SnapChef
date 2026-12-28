@@ -92,6 +92,16 @@ public class UserRepository implements PanacheRepository<UserAccountEntity> {
         return UserAccountEntity.find("username", username).firstResult();
     }
 
+    /** Returns the user with exactly this username, or else the only user whose username differs in case. */
+    @Nullable
+    public UserAccountEntity findByUsernameIgnoringCase(String username) {
+        List<UserAccountEntity> users = list("lower(username) = lower(?1)", username);
+        return users.stream()
+                .filter(user -> users.size() == 1 || user.username.equals(username))
+                .findFirst()
+                .orElse(null);
+    }
+
     @Nullable
     public UserAccountEntity findByEmail(String emailAddress) {
         return UserAccountEntity.find("emailAddress", emailAddress).firstResult();
