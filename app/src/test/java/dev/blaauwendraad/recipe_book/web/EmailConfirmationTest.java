@@ -5,6 +5,7 @@ import static org.hamcrest.CoreMatchers.is;
 import dev.blaauwendraad.recipe_book.data.model.EmailConfirmationEntity;
 import dev.blaauwendraad.recipe_book.data.model.SentEmailEntity;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.email.EmailMessage;
 import dev.blaauwendraad.recipe_book.service.model.Language;
 import dev.blaauwendraad.recipe_book.test.RecordingEmailSender;
 import dev.blaauwendraad.recipe_book.web.model.ConfirmEmailRequest;
@@ -163,6 +164,7 @@ class EmailConfirmationTest {
                 .put("/api/users/" + userId + "/email")
                 .then()
                 .statusCode(200);
+        assertMessage(newEmailAddress, "%s is je code voor SnapChef", "Bevestig je e-mailadres");
         login(newEmailAddress, PASSWORD).statusCode(400);
         login(EMAIL_ADDRESS, PASSWORD).statusCode(200);
 
@@ -181,10 +183,10 @@ class EmailConfirmationTest {
     @Test
     void dutchIsUsedUnlessAnotherLanguageIsChosen() {
         var loginResponse = registerAndConfirm("cook", EMAIL_ADDRESS).body("language", is("NL"));
-        Assertions.assertThat(emailSender.getSubject(EMAIL_ADDRESS)).isEqualTo("Je bevestigingscode voor SnapChef");
+        assertMessage(EMAIL_ADDRESS, "%s is je code voor SnapChef", "Welkom bij SnapChef");
 
         register("baker", "baker@example.com", PASSWORD, Language.EN).statusCode(201);
-        Assertions.assertThat(emailSender.getSubject("baker@example.com")).isEqualTo("Your SnapChef confirmation code");
+        assertMessage("baker@example.com", "%s is your SnapChef code", "Welcome to SnapChef");
 
         int userId = loginResponse.extract().path("userId");
         String accessToken = loginResponse.extract().path("accessToken");
@@ -192,6 +194,14 @@ class EmailConfirmationTest {
         login(EMAIL_ADDRESS, PASSWORD).statusCode(200).body("language", is("EN"));
         updateLanguage(accessToken, userId, "FR").statusCode(400);
         updateLanguage(accessToken, userId + 1, "NL").statusCode(403);
+    }
+
+    private void assertMessage(String emailAddress, String subject, String heading) {
+        String code = emailSender.getCode(emailAddress);
+        EmailMessage message = emailSender.getMessage(emailAddress);
+        Assertions.assertThat(message.subject()).isEqualTo(subject.formatted(code));
+        Assertions.assertThat(message.text()).contains(heading, code);
+        Assertions.assertThat(message.html()).contains(heading.replace("-", "&#8209;"), ">" + code + "<");
     }
 
     private static ValidatableResponse updateLanguage(String accessToken, int userId, String language) {

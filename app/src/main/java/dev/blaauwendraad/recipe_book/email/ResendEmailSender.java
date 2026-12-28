@@ -29,10 +29,12 @@ public class ResendEmailSender implements EmailSender {
     }
 
     @Override
-    public void send(String recipient, String subject, String text) throws EmailDeliveryException {
+    public void send(String recipient, EmailMessage message) throws EmailDeliveryException {
         try {
             resendClient.sendEmail(
-                    "Bearer " + apiKey, new ResendClient.Email(sender, List.of(recipient), subject, text));
+                    "Bearer " + apiKey,
+                    new ResendClient.Email(
+                            sender, List.of(recipient), message.subject(), message.text(), message.html()));
         } catch (WebApplicationException | ProcessingException exception) {
             log.error("Resend did not accept an e-mail", exception);
             throw new EmailDeliveryException("We could not send you an e-mail. Please try again later.");

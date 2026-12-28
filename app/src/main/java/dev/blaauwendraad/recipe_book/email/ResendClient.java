@@ -15,5 +15,5 @@ public interface ResendClient {
     @Path("/emails")
     void sendEmail(@HeaderParam(HttpHeaders.AUTHORIZATION) String authorization, Email email);
 
-    record Email(String from, List<String> to, String subject, String text) {}
+    record Email(String from, List<String> to, String subject, String text, String html) {}
 }

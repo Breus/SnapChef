@@ -1,6 +1,7 @@
 package dev.blaauwendraad.recipe_book.service;
 
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.email.CodePurpose;
 import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.EmailConfirmationException;
@@ -54,7 +55,8 @@ public class UserService {
                 && !existingUserWithSameEmail.id.equals(userId)) {
             throw new UserAuthenticationException("The provided new email address is already in use.");
         }
-        emailConfirmationService.sendCode(userId, newEmail, userAccountEntity.language);
+        emailConfirmationService.sendCode(
+                userId, newEmail, userAccountEntity.language, CodePurpose.CONFIRM_NEW_EMAIL_ADDRESS);
     }
 
     @Transactional
