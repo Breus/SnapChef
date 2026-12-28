@@ -1,5 +1,7 @@
 package dev.blaauwendraad.recipe_book.web.model;
 
+import dev.blaauwendraad.recipe_book.service.model.Language;
+import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -14,4 +16,7 @@ public record UserRegistrationRequest(
         @Pattern(
                 regexp = "^(?=.*[a-z])(?=.*[A-Z]).+$",
                 message = "Password must contain at least one uppercase letter, one lowercase letter")
-        String password) {}
+        String password,
+
+        /* Dutch if absent. */
+        @Nullable Language language) {}

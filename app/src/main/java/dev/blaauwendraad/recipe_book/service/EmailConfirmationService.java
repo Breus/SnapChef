@@ -7,6 +7,7 @@ import dev.blaauwendraad.recipe_book.repository.EmailConfirmationRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.EmailConfirmationException;
 import dev.blaauwendraad.recipe_book.service.exception.EmailException;
+import dev.blaauwendraad.recipe_book.service.model.Language;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -37,9 +38,9 @@ public class EmailConfirmationService {
         this.userRepository = userRepository;
     }
 
-    /** Sends a code to the email address. Any code sent to the user before stops working. */
+    /** Sends a code to the email address, in the given language. Any code sent to the user before stops working. */
     @Transactional(rollbackOn = Exception.class)
-    public void sendCode(Long userId, String emailAddress) throws EmailException {
+    public void sendCode(Long userId, String emailAddress, Language language) throws EmailException {
         emailLimitService.countEmail(emailAddress);
         String code = "%06d".formatted(secureRandom.nextInt(1_000_000));
 
@@ -54,12 +55,21 @@ public class EmailConfirmationService {
         emailConfirmation.failedAttempts = 0;
         emailConfirmationRepository.persistAndFlush(emailConfirmation);
 
-        emailSender.send(
-                emailAddress, "Your SnapChef confirmation code", """
-                Your SnapChef confirmation code is %s.
+        long validMinutes = CODE_EXPIRY_DURATION.toMinutes();
+        switch (language) {
+            case NL ->
+                emailSender.send(emailAddress, "Je bevestigingscode voor SnapChef", """
+                        Je bevestigingscode voor SnapChef is %s.
 
-                The code is valid for %d minutes. If you did not request it, you can ignore this e-mail.
-                """.formatted(code, CODE_EXPIRY_DURATION.toMinutes()));
+                        De code is %d minuten geldig. Heb je deze niet aangevraagd? Dan kun je deze e-mail negeren.
+                        """.formatted(code, validMinutes));
+            case EN ->
+                emailSender.send(emailAddress, "Your SnapChef confirmation code", """
+                        Your SnapChef confirmation code is %s.
+
+                        The code is valid for %d minutes. If you did not request it, you can ignore this e-mail.
+                        """.formatted(code, validMinutes));
+        }
     }
 
     /**

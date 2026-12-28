@@ -1,5 +1,6 @@
 import type { ErrorResponseBody } from "../models/dto/ErrorResponseBody.ts";
 import { useAuth } from "../auth/useAuth";
+import { useLanguage } from "../i18n/useLanguage.ts";
 import { refreshAccessToken } from "./userAuthenticationApi";
 
 const BACKEND_HOST_URL = import.meta.env.VITE_BACKEND_HOST_URL || "http://localhost:8081";
@@ -70,6 +71,13 @@ const buildUrl = (path: string, params?: Record<string, string>): string => {
     return `${API_BASE_URL}/${normalizedPath}${queryString}`;
 };
 
+const describeStatus = (status: number): string => {
+    const {errors} = useLanguage().messages.value;
+    if (status === 401) return errors.loggedOut;
+    if (status === 429) return errors.tooManyAttempts;
+    return errors.unexpected;
+};
+
 // Implementation of the HTTP client
 class FetchHttpClient implements HttpClient {
     async request<T>(method: HttpMethod, path: string, data?: unknown, config?: RequestConfig): Promise<T> {
@@ -122,9 +130,7 @@ class FetchHttpClient implements HttpClient {
                 throw new HttpError<object | string | ErrorResponseBody>(
                     response.status,
                     response.statusText,
-                    response.status === 429
-                        ? "Too many attempts, please try again later."
-                        : `Request failed: ${response.status} ${response.statusText}`,
+                    describeStatus(response.status),
                     responseData,
                 );
             }
@@ -136,7 +142,7 @@ class FetchHttpClient implements HttpClient {
             }
 
             // Handle network errors, timeouts, etc.
-            throw new Error(`Network error: ${(error as Error).message}`);
+            throw new Error(useLanguage().messages.value.errors.connection, { cause: error });
         }
     }
 

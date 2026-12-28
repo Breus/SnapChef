@@ -1,6 +1,7 @@
 package dev.blaauwendraad.recipe_book.service.model;
 
 import jakarta.annotation.Nullable;
+import java.util.List;
 
 public record RecipeSummary(
         Long id,
@@ -8,4 +9,5 @@ public record RecipeSummary(
         @Nullable String description,
         Integer numServings,
         PreparationTime preparationTime,
-        @Nullable Author author) {}
+        @Nullable Author author,
+        List<String> ingredients) {}

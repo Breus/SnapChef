@@ -7,6 +7,7 @@ import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationExcepti
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
 import dev.blaauwendraad.recipe_book.web.model.ConfirmEmailRequest;
 import dev.blaauwendraad.recipe_book.web.model.UpdateEmailRequest;
+import dev.blaauwendraad.recipe_book.web.model.UpdateLanguageRequest;
 import dev.blaauwendraad.recipe_book.web.model.UpdatePasswordRequest;
 import dev.blaauwendraad.recipe_book.web.model.UserAccountDto;
 import jakarta.annotation.security.RolesAllowed;
@@ -47,7 +48,7 @@ public class UserResource {
             throw new ForbiddenException("Not allowed to get other user");
         }
         UserAccount user = userService.getUser(userId);
-        return new UserAccountDto(user.id(), user.username(), user.emailAddress());
+        return new UserAccountDto(user.id(), user.username(), user.emailAddress(), user.language());
     }
 
     @PUT
@@ -76,6 +77,18 @@ public class UserResource {
         }
         userService.confirmEmail(userId, request.code());
         return Response.ok().build();
+    }
+
+    @PUT
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Path("/language")
+    @RolesAllowed({"admin", "user"})
+    public Response updateLanguage(@PathParam("userId") Long userId, @Valid @NotNull UpdateLanguageRequest request) {
+        if (!Long.valueOf(jwt.getName()).equals(userId)) {
+            throw new ForbiddenException("Not allowed to update language of other user");
+        }
+        userService.updateLanguage(userId, request.language());
+        return Response.noContent().build();
     }
 
     @PUT

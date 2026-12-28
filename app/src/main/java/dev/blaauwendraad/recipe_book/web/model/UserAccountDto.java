@@ -1,3 +1,5 @@
 package dev.blaauwendraad.recipe_book.web.model;
 
-public record UserAccountDto(Long id, String username, String email) {}
+import dev.blaauwendraad.recipe_book.service.model.Language;
+
+public record UserAccountDto(Long id, String username, String email, Language language) {}

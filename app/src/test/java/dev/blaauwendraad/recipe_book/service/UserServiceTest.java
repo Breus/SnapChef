@@ -4,6 +4,7 @@ import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
 import dev.blaauwendraad.recipe_book.repository.RefreshTokenRepository;
 import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
+import dev.blaauwendraad.recipe_book.service.model.Language;
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.ws.rs.NotFoundException;
@@ -72,7 +73,7 @@ class UserServiceTest {
         userService.updateEmail(1L, "newemail@example.com", TEST_PASSWORD);
 
         // Then
-        Mockito.verify(emailConfirmationService).sendCode(1L, "newemail@example.com");
+        Mockito.verify(emailConfirmationService).sendCode(1L, "newemail@example.com", Language.NL);
         Assertions.assertThat(userAccountEntity.emailAddress).isEqualTo("testuser@example.com");
     }
 

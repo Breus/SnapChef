@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record SaveRecipeRequestDto(
-        @NotBlank @Size(min = 5, max = 100) String title,
+        @NotBlank @Size(min = 3, max = 100) String title,
         @Nullable @Size(max = 2000) String description,
         @NotNull @Positive @Max(100) Integer numServings,
         @NotNull PreparationTime preparationTime,

@@ -3,15 +3,16 @@ import { useAuth } from "../auth/useAuth.ts";
 import CreateRecipe from "../components/CreateRecipe.vue";
 import Login from "../components/LoginView.vue";
 import Register from "../components/RegisterView.vue";
-import RecipeSummaryList from "../components/RecipeSummaryList.vue";
+import RecipeListView from "../components/RecipeListView.vue";
 import RecipeView from "../components/RecipeView.vue";
 import ProfileView from "../components/ProfileView.vue";
 import NotFoundView from "../components/NotFoundView.vue";
-import { getLastListPosition, rememberListPosition, waitUntilListIsShown } from "./recipeListPosition.ts";
+import { recipesShown } from "../recipes/useRecipes.ts";
+import { getLastListPosition, rememberListPosition } from "./recipeListPosition.ts";
 
 const routes = [
     {
-        component: RecipeSummaryList,
+        component: RecipeListView,
         name: "RecipeList",
         path: "/",
     },
@@ -19,7 +20,6 @@ const routes = [
         component: RecipeView,
         name: "RecipeView",
         path: "/recipe/:id(\\d+)",
-        props: true,
     },
     {
         component: CreateRecipe,
@@ -47,6 +47,7 @@ const routes = [
         component: ProfileView,
         name: "Profile",
         path: "/profile",
+        meta: { requiresLogin: true },
     },
     {
         component: NotFoundView,
@@ -59,9 +60,12 @@ const router = createRouter({
     history: createWebHistory(),
     routes,
     async scrollBehavior(to, from, savedPosition) {
+        if (to.path === from.path) {
+            return savedPosition ?? false;
+        }
         const position = savedPosition ?? (to.name === "RecipeList" && from.name === "RecipeView" ? getLastListPosition() : { top: 0 });
         if (to.name === "RecipeList") {
-            await waitUntilListIsShown();
+            await recipesShown();
         }
         return router.currentRoute.value.fullPath === to.fullPath ? position : false;
     },

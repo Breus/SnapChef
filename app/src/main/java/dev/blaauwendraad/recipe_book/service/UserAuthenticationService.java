@@ -12,6 +12,7 @@ import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationExcepti
 import dev.blaauwendraad.recipe_book.service.exception.UserRegistrationException;
 import dev.blaauwendraad.recipe_book.service.exception.UserRegistrationValidationException;
 import dev.blaauwendraad.recipe_book.service.model.AuthenticationDetails;
+import dev.blaauwendraad.recipe_book.service.model.Language;
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
 import dev.blaauwendraad.recipe_book.service.model.UserRole;
 import dev.blaauwendraad.recipe_book.web.model.RefreshTokenResponse;
@@ -53,11 +54,12 @@ public class UserAuthenticationService {
      * @param username     the authorName of the new user
      * @param emailAddress the email address of the new user
      * @param password     the password for the new user
+     * @param language     the language in which the new user uses the app
      * @throws UserRegistrationException if there is an error during registration
      * @throws EmailException            if the code could not be sent, in which case no account is created
      */
     @Transactional(rollbackOn = Exception.class)
-    public UserAccount registerUser(String username, String emailAddress, String password)
+    public UserAccount registerUser(String username, String emailAddress, String password, Language language)
             throws UserRegistrationException, EmailException {
         UserAccountEntity userWithSameEmail = userRepository.findByEmail(emailAddress);
         if (userWithSameEmail != null && userWithSameEmail.emailVerified) {
@@ -76,7 +78,8 @@ public class UserAuthenticationService {
         String hashPassword = BcryptUtil.bcryptHash(password);
         UserAccountEntity userAccountEntity =
                 userRepository.createUser(username, hashPassword, emailAddress, Set.of(UserRole.user));
-        emailConfirmationService.sendCode(userAccountEntity.id, emailAddress);
+        userAccountEntity.language = language;
+        emailConfirmationService.sendCode(userAccountEntity.id, emailAddress, language);
         return UserAccountConverter.toUserAccount(userAccountEntity);
     }
 
@@ -114,7 +117,8 @@ public class UserAuthenticationService {
             throws UserAuthenticationException, EmailException {
         UserAccountEntity userAccountEntity = validateCredentials(emailAddress, password);
         if (!userAccountEntity.emailVerified) {
-            emailConfirmationService.sendCode(userAccountEntity.id, userAccountEntity.emailAddress);
+            emailConfirmationService.sendCode(
+                    userAccountEntity.id, userAccountEntity.emailAddress, userAccountEntity.language);
         }
     }
 
@@ -127,7 +131,8 @@ public class UserAuthenticationService {
                 createAccessToken(userAccount),
                 AUTH_TOKEN_EXPIRY_DURATION.toSeconds(),
                 refreshTokenEntity.token,
-                Duration.between(Instant.now(), refreshTokenEntity.expiresAt).toSeconds());
+                Duration.between(Instant.now(), refreshTokenEntity.expiresAt).toSeconds(),
+                userAccount.language());
     }
 
     /**

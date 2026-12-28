@@ -75,7 +75,8 @@ public class RecipeResource {
                                 ? null
                                 : new RecipeAuthorDto(
                                         recipeSummary.author().id().toString(),
-                                        recipeSummary.author().authorName())))
+                                        recipeSummary.author().authorName()),
+                        recipeSummary.ingredients()))
                 .toList());
     }
 

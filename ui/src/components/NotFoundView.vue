@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import {useLanguage} from "../i18n/useLanguage.ts";
 import MessagePage from "./MessagePage.vue";
+
+const {messages} = useLanguage();
 </script>
 
 <template>
-    <div class="min-h-screen bg-gray-50">
-        <MessagePage title="This page doesn't exist" message="The address may be mistyped, or the page has moved."/>
-    </div>
+    <MessagePage :title="messages.notFound.title" :message="messages.notFound.message"/>
 </template>

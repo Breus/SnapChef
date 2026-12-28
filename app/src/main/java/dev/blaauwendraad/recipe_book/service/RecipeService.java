@@ -64,7 +64,10 @@ public class RecipeService {
                 recipeEntity.description,
                 recipeEntity.numServings,
                 recipeEntity.preparationTime,
-                recipeEntity.author == null ? null : new Author(recipeEntity.author.id, recipeEntity.author.username));
+                recipeEntity.author == null ? null : new Author(recipeEntity.author.id, recipeEntity.author.username),
+                recipeEntity.ingredients.stream()
+                        .map(ingredient -> ingredient.description)
+                        .toList());
     }
 
     @Nullable

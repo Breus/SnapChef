@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import {nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch} from "vue";
+import {computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch} from "vue";
 import {VueDraggableNext} from "vue-draggable-next";
+import type {Messages} from "../i18n/en.ts";
+import {useLanguage} from "../i18n/useLanguage.ts";
 import {createRow, type EditableRow, isBlank, splitPastedList} from "./editableRows.ts";
 
-const {itemName, numbered = false} = defineProps<{
-    itemName: string;
+const {messages} = useLanguage();
+const {itemMessages, numbered = false} = defineProps<{
+    itemMessages: Messages["stepItems"];
     firstPlaceholder: string;
     numbered?: boolean;
     errorId?: string;
@@ -16,17 +19,20 @@ const emit = defineEmits<{
 }>();
 
 const container = useTemplateRef<HTMLElement>("container");
+/** The last row is always the empty one in which the next item can be typed. */
+const isLast = (index: number) => index === rows.value.length - 1;
+const canReorder = computed(() => rows.value.filter((row) => !isBlank(row)).length > 1);
 const removed = ref<{row: EditableRow; index: number} | null>(null);
 
 const findInRow = <T extends HTMLElement>(row: EditableRow, selector: string) =>
     container.value?.querySelector<T>(`[data-row-id="${row.id}"] ${selector}`);
 
-const focusRow = async (row: EditableRow | undefined, caret: "start" | "end" = "end") => {
+const focusRow = async (row: EditableRow | undefined, caret?: number) => {
     await nextTick();
     const textarea = row && findInRow<HTMLTextAreaElement>(row, "textarea");
     if (!textarea) return;
     textarea.focus();
-    const position = caret === "start" ? 0 : textarea.value.length;
+    const position = caret ?? textarea.value.length;
     textarea.setSelectionRange(position, position);
     textarea.scrollIntoView({block: "nearest"});
 };
@@ -53,7 +59,7 @@ const breakRow = (index: number, textBefore: string, textAfter: string) => {
     }
     const newRow = createRow(textAfter.trimStart());
     rows.value.splice(index + 1, 0, newRow);
-    focusRow(newRow, "start");
+    focusRow(newRow, 0);
 };
 
 const onInput = (index: number, event: Event) => {
@@ -89,14 +95,17 @@ const onPaste = (index: number, event: ClipboardEvent) => {
 };
 
 const onBackspace = (index: number, event: KeyboardEvent) => {
+    const {selectionStart, selectionEnd} = event.target as HTMLTextAreaElement;
     const row = rows.value[index];
     const previousRow = rows.value[index - 1];
-    if (!row || row.text || !previousRow) return;
+    if (!row || !previousRow || selectionStart !== 0 || selectionEnd !== 0) return;
     event.preventDefault();
+    const caret = previousRow.text.length;
+    previousRow.text += row.text;
     if (index < rows.value.length - 1) {
         rows.value.splice(index, 1);
     }
-    focusRow(previousRow);
+    focusRow(previousRow, caret);
 };
 
 const removeRow = (index: number) => {
@@ -112,14 +121,36 @@ const undoRemove = () => {
     focusRow(row);
 };
 
-const moveRow = async (index: number, offset: -1 | 1) => {
+const moveRow = (index: number, offset: -1 | 1) => {
     const row = rows.value[index];
     const target = rows.value[index + offset];
-    if (!row || !target || isBlank(target)) return;
+    if (!row || !target || isLast(index) || isLast(index + offset)) return;
     rows.value.splice(index, 1);
     rows.value.splice(index + offset, 0, row);
+};
+
+const moveWithHandle = async (index: number, offset: -1 | 1) => {
+    const row = rows.value[index];
+    moveRow(index, offset);
     await nextTick();
-    findInRow(row, "[data-drag-handle]")?.focus();
+    if (row) findInRow(row, "[data-drag-handle]")?.focus();
+};
+
+/** Moves the row when Alt is pressed, and otherwise the cursor to the row above or below once it is at the edge of the text. */
+const onArrow = (index: number, offset: -1 | 1, event: KeyboardEvent) => {
+    const textarea = event.target as HTMLTextAreaElement;
+    const row = rows.value[index];
+    if (event.altKey) {
+        event.preventDefault();
+        moveRow(index, offset);
+        focusRow(row, textarea.selectionStart);
+        return;
+    }
+    const edge = offset === -1 ? 0 : textarea.value.length;
+    const nextRow = rows.value[index + offset];
+    if (event.shiftKey || !nextRow || textarea.selectionStart !== edge || textarea.selectionEnd !== edge) return;
+    event.preventDefault();
+    focusRow(nextRow, offset === -1 ? undefined : 0);
 };
 
 watch(
@@ -149,43 +180,45 @@ defineExpose({
 
 <template>
     <div ref="container">
-        <VueDraggableNext v-model="rows" handle="[data-drag-handle]" draggable=".is-filled" :animation="150" :force-fallback="true"
+        <VueDraggableNext v-model="rows" handle="[data-drag-handle]" draggable=".is-movable" :animation="150" :force-fallback="true"
                           ghost-class="opacity-40">
             <div v-for="(row, index) in rows" :key="row.id" :data-row-id="row.id"
-                 class="mb-2 flex items-start" :class="{'is-filled': !isBlank(row)}">
-                <button v-if="!isBlank(row)" type="button" data-drag-handle
-                        :aria-label="`Move ${itemName} ${index + 1}`" title="Drag to move, or use the arrow keys"
-                        class="flex h-11 w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-gray-400 hover:text-gray-700 active:cursor-grabbing"
-                        @keydown.up.prevent="moveRow(index, -1)" @keydown.down.prevent="moveRow(index, 1)">
-                    <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                        <path d="M7 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM7 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM7 14a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/>
-                    </svg>
-                </button>
-                <span v-else class="flex h-11 w-9 shrink-0 items-center justify-center text-xl text-gray-400"
-                      aria-hidden="true">+</span>
-                <span v-if="numbered" class="mr-2 flex h-11 w-5 shrink-0 items-center justify-center text-sm font-semibold"
-                      :class="isBlank(row) ? 'text-gray-400' : 'text-green-700'" aria-hidden="true">{{ index + 1 }}</span>
-                <textarea :value="row.text" rows="1" enterkeyhint="next"
-                          :aria-label="`${itemName} ${index + 1}`" :aria-describedby="errorId"
-                          :placeholder="index === 0 ? firstPlaceholder : `Next ${itemName}`"
-                          class="block min-h-11 min-w-0 flex-1 scroll-mb-28 resize-none overflow-hidden rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-base text-gray-900 placeholder:text-gray-500 focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
-                          @input="onInput(index, $event)" @paste="onPaste(index, $event)"
-                          @keydown.backspace="onBackspace(index, $event)"></textarea>
-                <button v-if="index < rows.length - 1" type="button" :aria-label="`Remove ${itemName} ${index + 1}`"
-                        class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-400 hover:text-red-600"
-                        @click="removeRow(index)">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-width="2" d="M6 6l12 12M18 6L6 18"/>
-                    </svg>
-                </button>
-                <span v-else class="w-11 shrink-0" aria-hidden="true"></span>
+                 class="mb-2 flex items-start" :class="{'is-movable': !isLast(index)}">
+                <div class="shrink-0 overflow-hidden transition-[width,margin,opacity] duration-200 ease-out motion-reduce:transition-none"
+                     :class="canReorder ? '-ml-3 w-11' : 'w-0 opacity-0'" :inert="!canReorder" @transitionend="fitHeights">
+                    <button v-if="!isLast(index)" type="button" tabindex="-1" data-drag-handle
+                            :aria-label="itemMessages.move(index + 1)" :title="messages.form.moveHint"
+                            class="flex h-11 w-11 cursor-grab touch-none items-center justify-center rounded-md text-muted hover:text-ink active:cursor-grabbing"
+                            @keydown.up.prevent="moveWithHandle(index, -1)" @keydown.down.prevent="moveWithHandle(index, 1)">
+                        <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M7 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM7 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM7 14a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/>
+                        </svg>
+                        <span v-if="numbered" class="w-5 text-sm font-semibold text-accent">{{ index + 1 }}</span>
+                    </button>
+                </div>
+                <div class="relative min-w-0 flex-1">
+                    <textarea :value="row.text" rows="1" enterkeyhint="next"
+                              :aria-label="itemMessages.item(index + 1)" :aria-describedby="errorId"
+                              :placeholder="index === 0 ? firstPlaceholder : itemMessages.next"
+                              class="field scroll-mb-28 resize-none overflow-hidden" :class="{'pr-11': !isLast(index)}"
+                              @input="onInput(index, $event)" @paste="onPaste(index, $event)"
+                              @keydown.backspace="onBackspace(index, $event)"
+                              @keydown.up="onArrow(index, -1, $event)" @keydown.down="onArrow(index, 1, $event)"></textarea>
+                    <button v-if="!isLast(index)" type="button" tabindex="-1" :aria-label="itemMessages.remove(index + 1)"
+                            class="absolute top-0 right-0 flex h-11 w-11 items-center justify-center rounded-md text-muted hover:text-red-700"
+                            @click="removeRow(index)">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-width="2" d="M6 6l12 12M18 6L6 18"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
         </VueDraggableNext>
         <div aria-live="polite">
-            <div v-if="removed" class="ml-9 mr-11 flex items-center justify-between rounded-lg bg-gray-100 pl-3 text-sm text-gray-700">
-                <span class="min-w-0 truncate">Removed “{{ removed.row.text }}”</span>
-                <button type="button" class="h-11 shrink-0 cursor-pointer px-4 font-semibold text-green-700" @click="undoRemove">
-                    Undo
+            <div v-if="removed" class="flex items-center justify-between rounded-card bg-soft pl-3 text-sm text-ink">
+                <span class="min-w-0 truncate">{{ messages.form.removed(removed.row.text) }}</span>
+                <button type="button" class="h-11 shrink-0 cursor-pointer px-4 font-semibold text-accent" @click="undoRemove">
+                    {{ messages.form.undo }}
                 </button>
             </div>
         </div>

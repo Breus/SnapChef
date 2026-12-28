@@ -1,6 +1,7 @@
 import type AuthenticationDetails from "../auth/AuthenticationDetails.ts";
 import type RefreshTokenResponse from "../auth/RefreshTokenResponse.ts";
-import { post } from "./httpClient.ts";
+import { useLanguage } from "../i18n/useLanguage.ts";
+import { HttpError, post } from "./httpClient.ts";
 import {useAuth} from "../auth/useAuth.ts";
 import type RegistrationRequest from "../auth/RegistrationRequest.ts";
 
@@ -53,7 +54,8 @@ export const resendConfirmationCode = async (emailAddress: string, password: str
 };
 
 /**
- * Refresh the access token using a refresh token
+ * Refresh the access token using a refresh token. Logs the user out if the server refuses the token, but not if the
+ * server cannot be reached.
  * @param refreshToken The refresh token to use
  * @returns RefreshTokenResponse with the new access token and expiry time
  */
@@ -61,8 +63,11 @@ export const refreshAccessToken = async (refreshToken: string): Promise<RefreshT
     try {
         return await post("/users/authn/refresh", {refreshToken});
     } catch (error) {
-        useAuth().logout();
         console.error(error);
+        if (error instanceof HttpError && error.status >= 400 && error.status < 500 && error.status !== 429) {
+            useAuth().logout();
+            throw new Error(useLanguage().messages.value.errors.loggedOut, { cause: error });
+        }
         throw error;
     }
 };
