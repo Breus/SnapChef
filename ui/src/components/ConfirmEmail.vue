@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {useLanguage} from "../i18n/useLanguage.ts";
-import {ref} from "vue";
+import {onMounted, ref, useTemplateRef, watch} from "vue";
 import {describeError} from "../api/describeError.ts";
 import {resendConfirmationCode, submitConfirmationCode} from "../api/userAuthenticationApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
@@ -13,6 +13,7 @@ const {login} = useAuth();
 const openNextPage = useNextPage();
 
 const code = ref("");
+const codeInput = useTemplateRef("codeInput");
 const error = ref<string | null>(null);
 const notice = ref<string | null>(null);
 const isSubmitting = ref(false);
@@ -36,6 +37,11 @@ const submitCode = () => run(async () => {
     await openNextPage();
 });
 
+watch(code, (typedCode) => {
+    if (/^\d{6}$/.test(typedCode.trim()) && !isSubmitting.value) submitCode();
+});
+onMounted(() => codeInput.value?.focus());
+
 const requestNewCode = () => run(async () => {
     await resendConfirmationCode(props.emailAddress, props.password);
     code.value = "";
@@ -52,7 +58,7 @@ const requestNewCode = () => run(async () => {
         </p>
         <div>
             <label for="confirmationCode" class="label">{{ messages.code }}</label>
-            <input id="confirmationCode" v-model="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+            <input id="confirmationCode" ref="codeInput" v-model="code" type="text" inputmode="numeric" autocomplete="one-time-code"
                    pattern="\s*[0-9]{6}\s*" :title="messages.codeFormat" required
                    class="field text-center text-2xl tracking-[0.4em]"/>
         </div>

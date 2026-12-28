@@ -10,7 +10,7 @@ const {ingredients, checkedIngredients} = defineProps<{
     /** The positions of the ingredients that the user already has. */
     checkedIngredients: number[];
 }>();
-const emit = defineEmits<{close: []}>();
+const emit = defineEmits<{close: []; added: []}>();
 
 const {messages} = useLanguage();
 const {addItems} = useShoppingList();
@@ -19,7 +19,6 @@ const dialog = useTemplateRef("dialog");
 const chosen = ref(ingredients.map((_, index) => index).filter((index) => !checkedIngredients.includes(index)));
 const error = ref<string | null>(null);
 const isAdding = ref(false);
-const isAdded = ref(false);
 
 const areAllChosen = computed(() => chosen.value.length === ingredients.length);
 const toggleAll = () => {
@@ -32,7 +31,7 @@ const add = async () => {
     error.value = null;
     try {
         await addItems(ingredients.filter((_, index) => chosen.value.includes(index)).map((ingredient) => ingredient.description));
-        isAdded.value = true;
+        emit("added");
     } catch (failure) {
         error.value = describeError(failure);
     } finally {
@@ -46,17 +45,10 @@ onMounted(() => dialog.value?.showModal());
 <template>
     <dialog ref="dialog" class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md rounded-card bg-surface text-ink" aria-labelledby="shopping-title"
             @cancel.prevent="emit('close')">
-        <div v-if="isAdded" class="p-5" role="status">
-            <h2 id="shopping-title" class="mb-5 text-xl font-bold">{{ messages.shopping.added }}</h2>
-            <div class="flex gap-3">
-                <button type="button" class="button flex-1" @click="emit('close')">{{ messages.shopping.close }}</button>
-                <router-link to="/shopping-list" class="button button-primary flex-1">{{ messages.shopping.showList }}</router-link>
-            </div>
-        </div>
-        <form v-else class="flex max-h-[calc(100dvh-2rem)] flex-col" @submit.prevent="add">
-            <div class="flex flex-wrap items-center justify-between gap-x-2 px-5 pt-4">
+        <form class="flex max-h-[calc(100dvh-2rem)] flex-col" @submit.prevent="add">
+            <div class="flex items-center justify-between gap-x-2 px-5 pt-4">
                 <h2 id="shopping-title" class="text-xl font-bold">{{ messages.shopping.addToList }}</h2>
-                <button type="button" class="button button-quiet px-2 text-sm whitespace-nowrap text-accent" @click="toggleAll">{{ areAllChosen ? messages.shopping.chooseNone : messages.shopping.chooseAll }}</button>
+                <button type="button" class="button button-quiet -mr-3 px-3 whitespace-nowrap text-accent" @click="toggleAll">{{ areAllChosen ? messages.shopping.chooseNone : messages.shopping.chooseAll }}</button>
             </div>
             <ul class="min-h-24 flex-1 overflow-y-auto px-5 py-1">
                 <li v-for="(ingredient, index) in ingredients" :key="index" class="border-b border-line last:border-0">
@@ -70,7 +62,7 @@ onMounted(() => dialog.value?.showModal());
                 <p v-if="error" role="alert" class="alert-error mb-3">{{ error }}</p>
                 <div class="flex gap-3">
                     <button type="button" class="button button-quiet px-3" @click="emit('close')">{{ messages.cancel }}</button>
-                    <button type="submit" class="button button-primary flex-1 whitespace-nowrap" :disabled="isAdding || chosen.length === 0">{{ messages.shopping.addCount(chosen.length) }}</button>
+                    <button type="submit" autofocus class="button button-primary flex-1 whitespace-nowrap" :disabled="isAdding || chosen.length === 0">{{ messages.shopping.addCount(chosen.length) }}</button>
                 </div>
             </div>
         </form>

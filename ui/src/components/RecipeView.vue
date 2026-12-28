@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {useLanguage} from "../i18n/useLanguage.ts";
 import {computed, onMounted, ref} from "vue";
-import {useRoute, useRouter} from "vue-router";
+import {onBeforeRouteLeave, useRoute, useRouter} from "vue-router";
 import {describeError} from "../api/describeError.ts";
 import {HttpError, isTemporary} from "../api/httpClient.ts";
 import {deleteRecipeById} from "../api/recipeApi.ts";
@@ -28,6 +28,7 @@ const loadError = ref<"notFound" | "failed" | null>(null);
 const checkedIngredients = ref<number[]>([]);
 const favoriteError = ref<string | null>(null);
 const isAddingToShoppingList = ref(false);
+const isAddedToShoppingList = ref(false);
 const isAskingToDelete = ref(false);
 const isDeleting = ref(false);
 const deleteError = ref<string | null>(null);
@@ -57,17 +58,27 @@ const stopCooking = () => {
     }
 };
 
-const addToShoppingList = () => {
-    if (isLoggedIn()) {
-        isAddingToShoppingList.value = true;
-    } else {
-        router.push({path: "/login", query: {next: recipePath}});
+/** What a visitor wanted to do when they had to log in first, as part of the address they return to. */
+type IntendedAction = "save" | "shop";
+const logInTo = (action: IntendedAction) => router.push({path: "/login", query: {next: `${recipePath}?${action}`}});
+
+const addToShoppingList = async () => {
+    if (!isLoggedIn()) {
+        await logInTo("shop");
+        return;
     }
+    isAddedToShoppingList.value = false;
+    isAddingToShoppingList.value = true;
+};
+
+const showAdded = () => {
+    isAddingToShoppingList.value = false;
+    isAddedToShoppingList.value = true;
 };
 
 const favorite = async () => {
     if (!isLoggedIn()) {
-        await router.push({path: "/login", query: {next: recipePath}});
+        await logInTo("save");
         return;
     }
     favoriteError.value = null;
@@ -83,6 +94,7 @@ const deleteRecipe = async () => {
     deleteError.value = null;
     try {
         await deleteRecipeById(recipeId);
+        isAskingToDelete.value = false;
         loadRecipes();
         await router.replace("/");
     } catch (error) {
@@ -92,7 +104,32 @@ const deleteRecipe = async () => {
     }
 };
 
-onMounted(loadRecipe);
+/** Does what the visitor logged in for. */
+const continueIntendedAction = async () => {
+    const isSaving = route.query.save !== undefined;
+    if (!isSaving && route.query.shop === undefined) return;
+    await router.replace(recipePath);
+    if (!isLoggedIn() || !recipe.value) return;
+    if (!isSaving) {
+        await addToShoppingList();
+        return;
+    }
+    await loadRecipes();
+    if (!isFavorite.value) await favorite();
+};
+
+// Going back closes a window that is open on top of the recipe.
+onBeforeRouteLeave(() => {
+    if (!isAddingToShoppingList.value && !isAskingToDelete.value) return true;
+    isAddingToShoppingList.value = false;
+    isAskingToDelete.value = false;
+    return false;
+});
+
+onMounted(async () => {
+    await loadRecipe();
+    await continueIntendedAction();
+});
 </script>
 
 <template>
@@ -130,8 +167,14 @@ onMounted(loadRecipe);
                     <div class="mb-1 flex flex-wrap items-center justify-between gap-x-2">
                         <h2 class="text-xl font-bold">{{ messages.ingredients }}</h2>
                         <button type="button" class="button button-quiet -mr-3 px-3 whitespace-nowrap text-accent" @click="addToShoppingList">
-                            <AppIcon name="cart" class="h-5! w-5!"/> {{ messages.shopping.addToListShort }}
+                            <AppIcon name="cart" class="h-5! w-5!"/> {{ messages.shopping.addToList }}
                         </button>
+                    </div>
+                    <div role="status">
+                        <p v-if="isAddedToShoppingList" class="mb-1 flex items-center justify-between rounded-card bg-soft pl-3">
+                            {{ messages.shopping.added }}
+                            <router-link to="/shopping-list" class="flex min-h-11 items-center px-3 font-semibold whitespace-nowrap text-accent">{{ messages.shopping.showList }}</router-link>
+                        </p>
                     </div>
                     <IngredientChecklist v-model="checkedIngredients" :ingredients="recipe.ingredients"/>
                 </section>
@@ -157,7 +200,7 @@ onMounted(loadRecipe);
         </article>
         <CookingMode v-if="isCooking" v-model:checked-ingredients="checkedIngredients" :recipe="recipe" @close="stopCooking"/>
         <AddToShoppingList v-if="isAddingToShoppingList" :ingredients="recipe.ingredients" :checked-ingredients="checkedIngredients"
-                           @close="isAddingToShoppingList = false"/>
+                           @close="isAddingToShoppingList = false" @added="showAdded"/>
         <ConfirmDialog v-if="isAskingToDelete" :title="messages.recipe.deleteTitle" :message="messages.recipe.deleteMessage(recipe.title)"
                        :confirm-label="messages.recipe.delete" :error="deleteError" :busy="isDeleting"
                        @confirm="deleteRecipe" @cancel="isAskingToDelete = false; deleteError = null"/>

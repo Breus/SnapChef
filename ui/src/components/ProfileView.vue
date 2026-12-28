@@ -2,9 +2,11 @@
 import {type Language, useLanguage} from "../i18n/useLanguage.ts";
 import InstallApp from "./InstallApp.vue";
 import LanguageSelect from "./LanguageSelect.vue";
+import PasswordField from "./PasswordField.vue";
+import {showWhenOpened} from "./showWhenOpened.ts";
 import {useAuth} from "../auth/useAuth";
 import {useRouter} from "vue-router";
-import {onMounted, ref} from "vue";
+import {onMounted, ref, useTemplateRef} from "vue";
 import { describeError } from "../api/describeError";
 import { confirmEmail, getUser, updateEmail, updateLanguage, updatePassword } from "../api/userAccountApi";
 import { submitLogin, submitLogout } from "../api/userAuthenticationApi";
@@ -21,6 +23,7 @@ const emailData = ref({
     newEmail: '',
     currentPassword: ''
 });
+const emailPasswordField = useTemplateRef("emailPasswordField");
 const emailIsSubmitting = ref(false);
 const emailSuccess = ref(false);
 const emailToConfirm = ref<string | null>(null);
@@ -33,6 +36,8 @@ const passwordData = ref({
     newPassword: '',
     confirmPassword: ''
 });
+const newPasswordField = useTemplateRef("newPasswordField");
+const repeatedPasswordField = useTemplateRef("repeatedPasswordField");
 const passwordIsSubmitting = ref(false);
 const passwordSuccess = ref(false);
 const passwordError = ref<string | null>(null);
@@ -155,7 +160,9 @@ const submitPasswordUpdate = async () => {
         return;
     }
 
-    if (passwordData.value.newPassword.length < 8) {
+    // The login page ignores spaces around a password as well.
+    const newPassword = passwordData.value.newPassword.trim();
+    if (newPassword.length < 8) {
         passwordError.value = messages.value.profile.passwordTooShort;
         return;
     }
@@ -173,8 +180,8 @@ const submitPasswordUpdate = async () => {
     passwordIsSubmitting.value = true;
     
     try {
-        await updatePassword(userId.value, passwordData.value.currentPassword, passwordData.value.newPassword);
-        await startNewSession(passwordData.value.newPassword);
+        await updatePassword(userId.value, passwordData.value.currentPassword, newPassword);
+        await startNewSession(newPassword);
         passwordSuccess.value = true;
         passwordError.value = null;
         passwordData.value.currentPassword = '';
@@ -197,7 +204,7 @@ const submitPasswordUpdate = async () => {
         <LanguageSelect class="mb-3" :disabled="languageIsSubmitting" @choose="chooseLanguage"/>
         <p v-if="languageError" role="alert" class="alert-error mb-3">{{ languageError }}</p>
 
-        <details class="panel mb-3">
+        <details class="panel mb-3 scroll-mb-20" @toggle="showWhenOpened">
             <summary class="min-h-11 px-4 py-3 font-semibold">{{ messages.profile.changeEmail }}</summary>
             <form v-if="emailToConfirm" class="space-y-4 p-4 pt-2" @submit.prevent="submitEmailCode">
                 <p class="text-muted">
@@ -218,33 +225,26 @@ const submitPasswordUpdate = async () => {
             <form v-else novalidate class="space-y-4 p-4 pt-2" @submit.prevent="submitEmailUpdate">
                 <div>
                     <label for="new-email" class="label">{{ messages.profile.newEmail }}</label>
-                    <input id="new-email" v-model="emailData.newEmail" type="email" autocomplete="email" autocapitalize="none" class="field"/>
+                    <input id="new-email" v-model="emailData.newEmail" type="email" autocomplete="email" autocapitalize="none"
+                           enterkeyhint="next" class="field" @keydown.enter.prevent="emailPasswordField?.focus()"/>
                 </div>
-                <div>
-                    <label for="email-current-password" class="label">{{ messages.profile.currentPassword }}</label>
-                    <input id="email-current-password" v-model="emailData.currentPassword" type="password" autocomplete="current-password" class="field"/>
-                </div>
+                <PasswordField id="email-current-password" ref="emailPasswordField" v-model="emailData.currentPassword"
+                               :label="messages.profile.currentPassword" autocomplete="current-password"/>
                 <p v-if="emailError" role="alert" class="alert-error">{{ emailError }}</p>
                 <p v-if="emailSuccess" role="status" class="alert-success">{{ messages.profile.emailChanged }}</p>
                 <button type="submit" class="button button-primary w-full" :disabled="emailIsSubmitting">{{ messages.profile.changeEmail }}</button>
             </form>
         </details>
 
-        <details class="panel mb-8">
+        <details class="panel mb-8 scroll-mb-20" @toggle="showWhenOpened">
             <summary class="min-h-11 px-4 py-3 font-semibold">{{ messages.profile.changePassword }}</summary>
             <form novalidate class="space-y-4 p-4 pt-2" @submit.prevent="submitPasswordUpdate">
-                <div>
-                    <label for="password-current-password" class="label">{{ messages.profile.currentPassword }}</label>
-                    <input id="password-current-password" v-model="passwordData.currentPassword" type="password" autocomplete="current-password" class="field"/>
-                </div>
-                <div>
-                    <label for="new-password" class="label">{{ messages.profile.newPassword }}</label>
-                    <input id="new-password" v-model="passwordData.newPassword" type="password" autocomplete="new-password" class="field"/>
-                </div>
-                <div>
-                    <label for="confirm-password" class="label">{{ messages.profile.repeatNewPassword }}</label>
-                    <input id="confirm-password" v-model="passwordData.confirmPassword" type="password" autocomplete="new-password" class="field"/>
-                </div>
+                <PasswordField id="password-current-password" v-model="passwordData.currentPassword" :label="messages.profile.currentPassword"
+                               autocomplete="current-password" :next="() => newPasswordField?.focus()"/>
+                <PasswordField id="new-password" ref="newPasswordField" v-model="passwordData.newPassword" :label="messages.profile.newPassword"
+                               autocomplete="new-password" :next="() => repeatedPasswordField?.focus()"/>
+                <PasswordField id="confirm-password" ref="repeatedPasswordField" v-model="passwordData.confirmPassword"
+                               :label="messages.profile.repeatNewPassword" autocomplete="new-password"/>
                 <p v-if="passwordError" role="alert" class="alert-error">{{ passwordError }}</p>
                 <p v-if="passwordSuccess" role="status" class="alert-success">{{ messages.profile.passwordChanged }}</p>
                 <button type="submit" class="button button-primary w-full" :disabled="passwordIsSubmitting">{{ messages.profile.changePassword }}</button>

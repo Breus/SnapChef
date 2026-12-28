@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, ref} from "vue";
+import {computed, onUnmounted, ref} from "vue";
 import {
     acceptShoppingListInvitation,
     declineShoppingListInvitation,
@@ -28,6 +28,8 @@ const checkedItems = computed(() => list.value?.items.filter((item) => item.chec
 const error = ref<string | null>(null);
 const newItem = ref("");
 const removedItems = ref<ShoppingListItem[]>([]);
+const UNDO_TIME_MS = 10_000;
+let undoTimer: number | undefined;
 
 const succeeds = async (request: Promise<void>) => {
     error.value = null;
@@ -59,8 +61,14 @@ const addPastedItems = (event: ClipboardEvent) => {
 
 /** Removes items and offers to put them back. */
 const remove = async (items: ShoppingListItem[], request: () => Promise<ShoppingList>) => {
-    if (await attempt(request)) removedItems.value = items;
+    if (!(await attempt(request))) return;
+    removedItems.value = items;
+    window.clearTimeout(undoTimer);
+    undoTimer = window.setTimeout(() => {
+        removedItems.value = [];
+    }, UNDO_TIME_MS);
 };
+onUnmounted(() => window.clearTimeout(undoTimer));
 
 const removeAll = () => {
     const items = list.value?.items ?? [];
@@ -96,12 +104,6 @@ const undoRemove = async () => {
         </form>
         <p v-if="loadFailed" role="status" class="mb-3 px-1 text-sm text-muted">{{ messages.shopping.offline }}</p>
         <p v-if="error" role="alert" class="alert-error mb-3">{{ error }}</p>
-        <div aria-live="polite">
-            <div v-if="removedItems.length" class="mb-3 flex items-center justify-between rounded-card bg-soft pl-3 text-sm">
-                <span class="min-w-0 truncate">{{ removedItems.length === 1 ? messages.form.removed(removedItems[0]?.description ?? "") : messages.shopping.removedCount(removedItems.length) }}</span>
-                <button type="button" class="h-11 shrink-0 px-4 font-semibold text-accent" @click="undoRemove">{{ messages.form.undo }}</button>
-            </div>
-        </div>
 
         <p v-if="!list.items.length" class="mb-5 px-1 py-4 text-muted">{{ messages.shopping.empty }}</p>
         <ul v-if="openItems.length" class="panel mb-5">
@@ -124,6 +126,12 @@ const undoRemove = async () => {
         </div>
 
         <ShoppingListSharing :list="list" :attempt="attempt"/>
+        <div aria-live="polite" class="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 lg:bottom-4">
+            <div v-if="removedItems.length" class="mt-3 flex items-center justify-between rounded-card bg-ink pl-4 text-white shadow-lg">
+                <span>{{ messages.shopping.removedCount(removedItems.length) }}</span>
+                <button type="button" class="h-12 shrink-0 px-4 font-semibold text-soft" @click="undoRemove">{{ messages.form.undo }}</button>
+            </div>
+        </div>
     </div>
     <MessagePage v-else-if="loadFailed" :title="messages.shopping.loadFailed" :message="messages.recipe.failedMessage">
         <button type="button" class="button button-primary" @click="loadList">{{ messages.tryAgain }}</button>
