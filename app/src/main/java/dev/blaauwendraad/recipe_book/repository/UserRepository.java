@@ -114,8 +114,12 @@ public class UserRepository implements PanacheRepository<UserAccountEntity> {
                 .toList();
     }
 
+    /** Ignores the difference between uppercase and lowercase letters, but prefers an exact match. */
     @Nullable
     public UserAccountEntity findByEmail(String emailAddress) {
-        return UserAccountEntity.find("emailAddress", emailAddress).firstResult();
+        return UserAccountEntity.find(
+                        "lower(emailAddress) = lower(?1) order by case when emailAddress = ?1 then 0 else 1 end",
+                        emailAddress)
+                .firstResult();
     }
 }

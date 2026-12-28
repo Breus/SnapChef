@@ -36,14 +36,17 @@ public class UserAuthenticationService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final EmailConfirmationService emailConfirmationService;
+    private final PasswordResetService passwordResetService;
 
     public UserAuthenticationService(
             UserRepository userRepository,
             RefreshTokenRepository refreshTokenRepository,
-            EmailConfirmationService emailConfirmationService) {
+            EmailConfirmationService emailConfirmationService,
+            PasswordResetService passwordResetService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.emailConfirmationService = emailConfirmationService;
+        this.passwordResetService = passwordResetService;
     }
 
     /**
@@ -120,6 +123,14 @@ public class UserAuthenticationService {
             emailConfirmationService.sendCode(
                     userAccountEntity.id, userAccountEntity.emailAddress, userAccountEntity.language);
         }
+    }
+
+    /** Changes the password with a code that was sent to the user, and logs them in. */
+    @Transactional
+    public AuthenticationDetails resetPassword(String emailAddress, String code, String newPassword)
+            throws EmailConfirmationException {
+        UserAccountEntity userAccountEntity = passwordResetService.resetPassword(emailAddress, code, newPassword);
+        return createAuthenticationDetails(UserAccountConverter.toUserAccount(userAccountEntity));
     }
 
     private AuthenticationDetails createAuthenticationDetails(UserAccount userAccount) {

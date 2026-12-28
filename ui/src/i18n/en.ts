@@ -199,9 +199,17 @@ export const en = {
         submitting: "Logging in...",
         newHere: "New here?",
         createAccount: "Create an account",
+        forgotPassword: "Forgot your password?",
         emailRequired: "E-mail address is required",
         passwordRequired: "Password is required",
         passwordTooShort: "Any valid password contains at least 8 characters",
+    },
+    forgotPassword: {
+        title: "Forgot your password",
+        explanation: "We'll send you a code to choose a new password.",
+        sendCode: "Send code",
+        cannotFind: "No code? Check your spam folder, and whether your account has this e-mail address.",
+        save: "Save password",
     },
     register: {
         title: "Create an account",

@@ -8,31 +8,26 @@ import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.EmailConfirmationException;
 import dev.blaauwendraad.recipe_book.service.exception.EmailException;
 import dev.blaauwendraad.recipe_book.service.model.Language;
-import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-import java.security.SecureRandom;
-import java.time.Duration;
-import java.time.Instant;
 
 /** Lets users prove that they own an email address by entering a code that is sent to it. */
 @ApplicationScoped
 public class EmailConfirmationService {
-    private static final Duration CODE_EXPIRY_DURATION = Duration.ofMinutes(15);
-    private static final int MAX_FAILED_ATTEMPTS = 5;
-
     private final EmailConfirmationRepository emailConfirmationRepository;
+    private final EmailedCodeService emailedCodeService;
     private final EmailLimitService emailLimitService;
     private final EmailSender emailSender;
     private final UserRepository userRepository;
-    private final SecureRandom secureRandom = new SecureRandom();
 
     public EmailConfirmationService(
             EmailConfirmationRepository emailConfirmationRepository,
+            EmailedCodeService emailedCodeService,
             EmailLimitService emailLimitService,
             EmailSender emailSender,
             UserRepository userRepository) {
         this.emailConfirmationRepository = emailConfirmationRepository;
+        this.emailedCodeService = emailedCodeService;
         this.emailLimitService = emailLimitService;
         this.emailSender = emailSender;
         this.userRepository = userRepository;
@@ -42,20 +37,16 @@ public class EmailConfirmationService {
     @Transactional(rollbackOn = Exception.class)
     public void sendCode(Long userId, String emailAddress, Language language) throws EmailException {
         emailLimitService.countEmail(emailAddress);
-        String code = "%06d".formatted(secureRandom.nextInt(1_000_000));
 
         EmailConfirmationEntity emailConfirmation = emailConfirmationRepository.findByUserIdForUpdate(userId);
         if (emailConfirmation == null) {
             emailConfirmation = new EmailConfirmationEntity();
             emailConfirmation.userId = userId;
         }
-        emailConfirmation.emailAddress = emailAddress;
-        emailConfirmation.codeHash = BcryptUtil.bcryptHash(code);
-        emailConfirmation.expiresAt = Instant.now().plus(CODE_EXPIRY_DURATION);
-        emailConfirmation.failedAttempts = 0;
+        String code = emailedCodeService.renew(emailConfirmation, emailAddress);
         emailConfirmationRepository.persistAndFlush(emailConfirmation);
 
-        long validMinutes = CODE_EXPIRY_DURATION.toMinutes();
+        long validMinutes = EmailedCodeService.CODE_EXPIRY_DURATION.toMinutes();
         switch (language) {
             case NL ->
                 emailSender.send(emailAddress, "Je bevestigingscode voor SnapChef", """
@@ -80,16 +71,8 @@ public class EmailConfirmationService {
      */
     @Transactional
     public void confirm(UserAccountEntity userAccount, String code) throws EmailConfirmationException {
-        EmailConfirmationEntity emailConfirmation = emailConfirmationRepository.findByUserIdForUpdate(userAccount.id);
-        if (emailConfirmation == null
-                || emailConfirmation.failedAttempts >= MAX_FAILED_ATTEMPTS
-                || Instant.now().isAfter(emailConfirmation.expiresAt)) {
-            throw new EmailConfirmationException("This code is no longer valid. Please request a new one.");
-        }
-        if (!BcryptUtil.matches(code, emailConfirmation.codeHash)) {
-            emailConfirmation.failedAttempts++;
-            throw new EmailConfirmationException("The code is incorrect.");
-        }
+        EmailConfirmationEntity emailConfirmation =
+                emailedCodeService.check(emailConfirmationRepository.findByUserIdForUpdate(userAccount.id), code);
         UserAccountEntity otherUserAccount = userRepository.findByEmail(emailConfirmation.emailAddress);
         if (otherUserAccount != null && !otherUserAccount.id.equals(userAccount.id)) {
             if (otherUserAccount.emailVerified) {

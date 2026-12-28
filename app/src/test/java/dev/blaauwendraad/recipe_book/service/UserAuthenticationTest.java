@@ -37,7 +37,10 @@ class UserAuthenticationTest {
         userRepository = Mockito.mock(UserRepository.class);
         refreshTokenRepository = Mockito.mock(RefreshTokenRepository.class);
         userAuthenticationService = new UserAuthenticationService(
-                userRepository, refreshTokenRepository, Mockito.mock(EmailConfirmationService.class));
+                userRepository,
+                refreshTokenRepository,
+                Mockito.mock(EmailConfirmationService.class),
+                Mockito.mock(PasswordResetService.class));
     }
 
     @Test

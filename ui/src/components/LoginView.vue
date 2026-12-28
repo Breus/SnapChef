@@ -72,10 +72,14 @@ const submitForm = async () => {
                 </div>
                 <PasswordField id="password" ref="passwordField" v-model="password" :label="messages.password" autocomplete="current-password"/>
                 <button type="submit" class="button button-primary w-full" :disabled="isSubmitting">{{ isSubmitting ? messages.login.submitting : messages.login.submit }}</button>
-                <p class="text-center text-muted">
-                    {{ messages.login.newHere }}
-                    <router-link :to="{path: '/register', query: $route.query}" class="text-link inline-block py-2.5">{{ messages.login.createAccount }}</router-link>
-                </p>
+                <div class="text-center text-muted">
+                    <router-link :to="{path: '/forgot-password', query: $route.query, state: {emailAddress: emailaddress.trim()}}"
+                                 class="text-link inline-block py-2.5">{{ messages.login.forgotPassword }}</router-link>
+                    <p>
+                        {{ messages.login.newHere }}
+                        <router-link :to="{path: '/register', query: $route.query}" class="text-link inline-block py-2.5">{{ messages.login.createAccount }}</router-link>
+                    </p>
+                </div>
                 <LanguageSelect class="mx-auto max-w-64" @choose="language = $event"/>
             </form>
         </template>
