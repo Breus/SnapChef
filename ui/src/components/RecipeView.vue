@@ -9,6 +9,7 @@ import {useAuth} from "../auth/useAuth.ts";
 import type Recipe from "../models/domain/Recipe.ts";
 import {downloadAsText} from "../recipes/exportRecipe.ts";
 import {useRecipes} from "../recipes/useRecipes.ts";
+import AddToShoppingList from "./AddToShoppingList.vue";
 import AppIcon from "./AppIcon.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import CookingMode from "./CookingMode.vue";
@@ -27,6 +28,7 @@ const recipe = ref<Recipe | null>(null);
 const loadError = ref<"notFound" | "failed" | null>(null);
 const checkedIngredients = ref<number[]>([]);
 const favoriteError = ref<string | null>(null);
+const isAddingToShoppingList = ref(false);
 const isAskingToDelete = ref(false);
 const isDeleting = ref(false);
 const deleteError = ref<string | null>(null);
@@ -51,6 +53,14 @@ const stopCooking = () => {
         router.back();
     } else {
         router.replace(recipePath);
+    }
+};
+
+const addToShoppingList = () => {
+    if (isLoggedIn()) {
+        isAddingToShoppingList.value = true;
+    } else {
+        router.push({path: "/login", query: {next: recipePath}});
     }
 };
 
@@ -103,12 +113,16 @@ onMounted(loadRecipe);
                     <span>{{ messages.longestTimes[recipe.preparationTime] }}</span>
                     <span>{{ messages.recipe.servings(recipe.numServings) }}</span>
                 </p>
-                <div class="mt-5 flex gap-2">
-                    <button type="button" class="button button-primary px-6" @click="startCooking">{{ messages.recipe.startCooking }}</button>
+                <div class="mt-5 flex flex-wrap gap-2">
+                    <button type="button" class="button button-primary px-6 whitespace-nowrap" @click="startCooking">{{ messages.recipe.startCooking }}</button>
                     <button type="button" class="button button-quiet px-2.5 text-accent" :aria-pressed="isFavorite"
                             :aria-label="isFavorite ? messages.recipe.unsave : messages.recipe.save"
                             :title="isFavorite ? messages.recipe.unsave : messages.recipe.save" @click="favorite">
                         <AppIcon name="heart" :filled="isFavorite"/>
+                    </button>
+                    <button type="button" class="button button-quiet px-2.5 text-accent" :aria-label="messages.shopping.addToList"
+                            :title="messages.shopping.addToList" @click="addToShoppingList">
+                        <AppIcon name="cart"/>
                     </button>
                     <router-link v-if="isOwn" :to="`${recipePath}/edit`" class="button button-quiet px-2.5 text-accent"
                                  :aria-label="messages.recipe.edit" :title="messages.recipe.edit">
@@ -141,6 +155,8 @@ onMounted(loadRecipe);
             </footer>
         </article>
         <CookingMode v-if="isCooking" v-model:checked-ingredients="checkedIngredients" :recipe="recipe" @close="stopCooking"/>
+        <AddToShoppingList v-if="isAddingToShoppingList" :ingredients="recipe.ingredients" :checked-ingredients="checkedIngredients"
+                           @close="isAddingToShoppingList = false"/>
         <ConfirmDialog v-if="isAskingToDelete" :title="messages.recipe.deleteTitle" :message="messages.recipe.deleteMessage(recipe.title)"
                        :confirm-label="messages.recipe.delete" :error="deleteError" :busy="isDeleting"
                        @confirm="deleteRecipe" @cancel="isAskingToDelete = false; deleteError = null"/>
