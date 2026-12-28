@@ -8,6 +8,7 @@ import dev.blaauwendraad.recipe_book.service.exception.AccessTokenRefreshExcepti
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
 import dev.blaauwendraad.recipe_book.service.exception.UserRegistrationValidationException;
 import dev.blaauwendraad.recipe_book.service.model.AuthenticationDetails;
+import dev.blaauwendraad.recipe_book.service.model.Language;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import java.time.Instant;
 import java.util.Set;
@@ -56,10 +57,10 @@ class UserAuthenticationTest {
         // The first registration of this username should succeed
         Assertions.assertThatNoException()
                 .isThrownBy(() -> userAuthenticationService.registerUser(
-                        duplicateUserName, "some-mail@example.com", TEST_PASSWORD));
+                        duplicateUserName, "some-mail@example.com", TEST_PASSWORD, Language.NL));
         // The second registration of the same username should throw an exception
         Assertions.assertThatThrownBy(() -> userAuthenticationService.registerUser(
-                        duplicateUserName, "different@example.com", TEST_PASSWORD))
+                        duplicateUserName, "different@example.com", TEST_PASSWORD, Language.NL))
                 .isInstanceOf(UserRegistrationValidationException.class)
                 .hasMessageContaining("Failed to register new user.")
                 .hasFieldOrPropertyWithValue("detailMessage", "Username is already in use.");

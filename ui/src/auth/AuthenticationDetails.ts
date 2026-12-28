@@ -1,3 +1,5 @@
+import type { Language } from "../i18n/useLanguage.ts";
+
 export default interface AuthenticationDetails {
     userId: number;
     username: string;
@@ -6,4 +8,5 @@ export default interface AuthenticationDetails {
     expiresInSeconds: number;
     refreshToken: string;
     refreshExpiresInSeconds: number;
+    language: Language;
 }

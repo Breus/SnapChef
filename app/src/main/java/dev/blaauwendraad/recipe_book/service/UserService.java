@@ -6,6 +6,7 @@ import dev.blaauwendraad.recipe_book.repository.UserRepository;
 import dev.blaauwendraad.recipe_book.service.exception.EmailConfirmationException;
 import dev.blaauwendraad.recipe_book.service.exception.EmailException;
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
+import dev.blaauwendraad.recipe_book.service.model.Language;
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
 import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -53,7 +54,7 @@ public class UserService {
                 && !existingUserWithSameEmail.id.equals(userId)) {
             throw new UserAuthenticationException("The provided new email address is already in use.");
         }
-        emailConfirmationService.sendCode(userId, newEmail);
+        emailConfirmationService.sendCode(userId, newEmail, userAccountEntity.language);
     }
 
     @Transactional
@@ -63,6 +64,15 @@ public class UserService {
             throw new NotFoundException("User with given userId does not exist");
         }
         emailConfirmationService.confirm(userAccountEntity, code);
+    }
+
+    @Transactional
+    public void updateLanguage(Long userId, Language language) {
+        UserAccountEntity userAccountEntity = userRepository.findById(userId);
+        if (userAccountEntity == null) {
+            throw new NotFoundException("User with given userId does not exist");
+        }
+        userAccountEntity.language = language;
     }
 
     /**

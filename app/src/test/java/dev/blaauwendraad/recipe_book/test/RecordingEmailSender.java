@@ -2,6 +2,7 @@ package dev.blaauwendraad.recipe_book.test;
 
 import dev.blaauwendraad.recipe_book.email.EmailSender;
 import dev.blaauwendraad.recipe_book.service.exception.EmailDeliveryException;
+import jakarta.annotation.Nullable;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Alternative;
@@ -17,6 +18,7 @@ import java.util.regex.Pattern;
 public class RecordingEmailSender implements EmailSender {
     private static final Pattern CODE = Pattern.compile("\\b\\d{6}\\b");
     private final Map<String, String> codes = new HashMap<>();
+    private final Map<String, String> subjects = new HashMap<>();
     private boolean failing;
 
     @Override
@@ -24,11 +26,17 @@ public class RecordingEmailSender implements EmailSender {
         if (failing) {
             throw new EmailDeliveryException("Failing on purpose.");
         }
+        subjects.put(recipient, subject);
         Matcher matcher = CODE.matcher(text);
         if (!matcher.find()) {
             throw new IllegalArgumentException("The e-mail contains no code");
         }
         codes.put(recipient, matcher.group());
+    }
+
+    @Nullable
+    public String getSubject(String recipient) {
+        return subjects.get(recipient);
     }
 
     public String getCode(String recipient) {

@@ -1,20 +1,34 @@
 import { ref } from "vue";
 import { Mutex } from "async-mutex";
+import { useLanguage } from "../i18n/useLanguage.ts";
+import type AuthenticationDetails from "./AuthenticationDetails.ts";
 
 const refreshAccessTokenMutex = new Mutex();
 let refreshInProgress: Promise<void> | null = null;
 
-const storedUserId = localStorage.getItem("userId");
-const userId = ref<number | null>(storedUserId !== null ? parseInt(storedUserId) : null);
-const username = ref<string | null>(localStorage.getItem("username"));
-const accessToken = ref<string | null>(localStorage.getItem("accessToken"));
-const refreshToken = ref<string | null>(localStorage.getItem("refreshToken"));
+function readNumber(key: string): number | null {
+    const value = localStorage.getItem(key);
+    return value === null ? null : Number.parseInt(value, 10);
+}
+
+const userId = ref(readNumber("userId"));
+const username = ref(localStorage.getItem("username"));
+const accessToken = ref(localStorage.getItem("accessToken"));
+const refreshToken = ref(localStorage.getItem("refreshToken"));
 
 // Store actual expiry timestamps instead of durations
-const storedAccessTokenExpiry = localStorage.getItem("accessTokenExpiry");
-const accessTokenExpiry = ref<number | null>(storedAccessTokenExpiry !== null ? parseInt(storedAccessTokenExpiry) : null);
-const storedRefreshTokenExpiry = localStorage.getItem("refreshTokenExpiry");
-const refreshTokenExpiry = ref<number | null>(storedRefreshTokenExpiry !== null ? parseInt(storedRefreshTokenExpiry) : null);
+const accessTokenExpiry = ref(readNumber("accessTokenExpiry"));
+const refreshTokenExpiry = ref(readNumber("refreshTokenExpiry"));
+
+// Follows logging in and out in other tabs.
+window.addEventListener("storage", () => {
+    userId.value = readNumber("userId");
+    username.value = localStorage.getItem("username");
+    accessToken.value = localStorage.getItem("accessToken");
+    refreshToken.value = localStorage.getItem("refreshToken");
+    accessTokenExpiry.value = readNumber("accessTokenExpiry");
+    refreshTokenExpiry.value = readNumber("refreshTokenExpiry");
+});
 
 function shouldRefreshAccessToken(): boolean {
     if (!accessTokenExpiry.value) {
@@ -31,26 +45,27 @@ function refreshTokenIsExpired(): boolean {
 }
 
 export function useAuth() {
-    function login(userIdArg: number, userNameArg: string, accessTokenArg: string, accessExpiresInSeconds: number, refreshTokenArg: string,
-                   refreshExpiresInSecondsArg: number) {
+    function login(details: AuthenticationDetails) {
         // Calculate actual expiry timestamps. Minus 2 seconds to account for potential clock skew and latency.
-        const accessExpiryTime = Date.now() + ((accessExpiresInSeconds - 2) * 1000);
-        const refreshExpiryTime = Date.now() + ((refreshExpiresInSecondsArg - 2) * 1000);
+        const accessExpiryTime = Date.now() + ((details.expiresInSeconds - 2) * 1000);
+        const refreshExpiryTime = Date.now() + ((details.refreshExpiresInSeconds - 2) * 1000);
 
         // Store user info
-        userId.value = userIdArg;
-        localStorage.setItem("userId", userIdArg.toString());
-        username.value = userNameArg;
-        localStorage.setItem("username", userNameArg);
-        accessToken.value = accessTokenArg;
-        localStorage.setItem("accessToken", accessTokenArg);
+        userId.value = details.userId;
+        localStorage.setItem("userId", details.userId.toString());
+        username.value = details.username;
+        localStorage.setItem("username", details.username);
+        accessToken.value = details.accessToken;
+        localStorage.setItem("accessToken", details.accessToken);
         accessTokenExpiry.value = accessExpiryTime;
         localStorage.setItem("accessTokenExpiry", accessExpiryTime.toString());
 
-        refreshToken.value = refreshTokenArg;
-        localStorage.setItem("refreshToken", refreshTokenArg);
+        refreshToken.value = details.refreshToken;
+        localStorage.setItem("refreshToken", details.refreshToken);
         refreshTokenExpiry.value = refreshExpiryTime;
         localStorage.setItem("refreshTokenExpiry", refreshExpiryTime.toString());
+
+        useLanguage().language.value = details.language;
     }
 
     function logout() {

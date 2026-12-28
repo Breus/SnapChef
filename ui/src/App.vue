@@ -1,5 +1,43 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import {useLanguage} from "./i18n/useLanguage.ts";
+import {computed, onMounted} from "vue";
+import {useRoute} from "vue-router";
+import {useAuth} from "./auth/useAuth.ts";
+import AppIcon from "./components/AppIcon.vue";
+import {useOpenFilter} from "./recipes/useOpenFilter.ts";
+import {type RecipeFilter, useRecipes} from "./recipes/useRecipes.ts";
+
+const {messages} = useLanguage();
+const route = useRoute();
+const {isLoggedIn} = useAuth();
+const {filter, loadRecipes} = useRecipes();
+const openFilter = useOpenFilter();
+
+const isEditing = computed(() => route.name === "CreateRecipe" || route.name === "EditRecipe");
+const isShown = (name: RecipeFilter) => (route.name === "RecipeList" && filter.value === name ? "page" : undefined);
+const itemClass = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-card text-xs font-semibold text-muted hover:text-ink aria-[current=page]:text-accent lg:w-20 lg:flex-none lg:py-2 lg:aria-[current=page]:bg-soft";
+
+onMounted(loadRecipes);
+</script>
 
 <template>
-    <router-view />
+    <div class="flex min-h-dvh flex-col lg:flex-row-reverse">
+        <main class="min-w-0 flex-1">
+            <router-view v-slot="{Component: page, route: shownRoute}">
+                <component :is="page" :key="shownRoute.path"/>
+            </router-view>
+        </main>
+        <nav :aria-label="messages.menu.label" :class="{'hidden lg:flex': isEditing}"
+             class="sticky bottom-0 z-20 flex border-t border-line bg-surface px-1 pb-[env(safe-area-inset-bottom)] lg:top-0 lg:h-dvh lg:flex-col lg:gap-1 lg:overflow-y-auto lg:border-t-0 lg:border-r lg:p-2">
+            <button type="button" :class="itemClass" :aria-current="isShown('ALL')" @click="openFilter('ALL')"><AppIcon name="book"/>{{ messages.menu.recipes }}</button>
+            <button type="button" :class="itemClass" :aria-current="isShown('FAVORITES')" @click="openFilter('FAVORITES')"><AppIcon name="heart"/>{{ messages.menu.saved }}</button>
+            <router-link to="/recipe/create" :class="itemClass" class="lg:order-first lg:mb-2">
+                <span class="flex h-8 w-12 items-center justify-center rounded-full bg-accent text-white"><AppIcon name="plus"/></span>{{ messages.menu.create }}
+            </router-link>
+            <button type="button" :class="itemClass" :aria-current="isShown('MY')" @click="openFilter('MY')"><AppIcon name="pencil"/>{{ messages.menu.mine }}</button>
+            <router-link :to="isLoggedIn() ? '/profile' : '/login'" :class="itemClass" class="lg:mt-auto">
+                <AppIcon name="person"/>{{ isLoggedIn() ? messages.menu.profile : messages.menu.login }}
+            </router-link>
+        </nav>
+    </div>
 </template>

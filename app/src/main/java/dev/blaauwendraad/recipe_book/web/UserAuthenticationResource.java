@@ -8,6 +8,7 @@ import dev.blaauwendraad.recipe_book.service.exception.EmailNotVerifiedException
 import dev.blaauwendraad.recipe_book.service.exception.UserAuthenticationException;
 import dev.blaauwendraad.recipe_book.service.exception.UserRegistrationException;
 import dev.blaauwendraad.recipe_book.service.model.AuthenticationDetails;
+import dev.blaauwendraad.recipe_book.service.model.Language;
 import dev.blaauwendraad.recipe_book.service.model.UserAccount;
 import dev.blaauwendraad.recipe_book.web.model.ConfirmRegistrationRequest;
 import dev.blaauwendraad.recipe_book.web.model.LoginAttemptRequest;
@@ -74,7 +75,8 @@ public class UserAuthenticationResource {
                 loginDetails.accessToken(),
                 loginDetails.expiresInSeconds(),
                 loginDetails.refreshToken(),
-                loginDetails.refreshExpiresInSeconds());
+                loginDetails.refreshExpiresInSeconds(),
+                loginDetails.language());
     }
 
     @POST
@@ -98,7 +100,10 @@ public class UserAuthenticationResource {
     public Response register(@Valid @NotNull UserRegistrationRequest registrationRequest)
             throws UserRegistrationException, EmailException {
         UserAccount userAccount = userAuthenticationService.registerUser(
-                registrationRequest.username(), registrationRequest.emailAddress(), registrationRequest.password());
+                registrationRequest.username(),
+                registrationRequest.emailAddress(),
+                registrationRequest.password(),
+                registrationRequest.language() == null ? Language.NL : registrationRequest.language());
         return Response.created(URI.create("/users/" + userAccount.id()))
                 .entity(new UserRegistrationResponse(
                         userAccount.id(), userAccount.username(), userAccount.emailAddress()))

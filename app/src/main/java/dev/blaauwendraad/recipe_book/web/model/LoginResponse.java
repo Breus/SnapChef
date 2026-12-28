@@ -1,5 +1,7 @@
 package dev.blaauwendraad.recipe_book.web.model;
 
+import dev.blaauwendraad.recipe_book.service.model.Language;
+
 public record LoginResponse(
         Long userId,
         String username,
@@ -7,4 +9,5 @@ public record LoginResponse(
         String accessToken,
         Long expiresInSeconds,
         String refreshToken,
-        Long refreshExpiresInSeconds) {}
+        Long refreshExpiresInSeconds,
+        Language language) {}

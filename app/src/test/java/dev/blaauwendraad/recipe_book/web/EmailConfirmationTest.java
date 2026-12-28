@@ -5,6 +5,7 @@ import static org.hamcrest.CoreMatchers.is;
 import dev.blaauwendraad.recipe_book.data.model.EmailConfirmationEntity;
 import dev.blaauwendraad.recipe_book.data.model.SentEmailEntity;
 import dev.blaauwendraad.recipe_book.data.model.UserAccountEntity;
+import dev.blaauwendraad.recipe_book.service.model.Language;
 import dev.blaauwendraad.recipe_book.test.RecordingEmailSender;
 import dev.blaauwendraad.recipe_book.web.model.ConfirmEmailRequest;
 import dev.blaauwendraad.recipe_book.web.model.ConfirmRegistrationRequest;
@@ -16,6 +17,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import java.time.Instant;
 import java.util.Locale;
@@ -176,6 +178,32 @@ class EmailConfirmationTest {
         login(EMAIL_ADDRESS, PASSWORD).statusCode(400);
     }
 
+    @Test
+    void dutchIsUsedUnlessAnotherLanguageIsChosen() {
+        var loginResponse = registerAndConfirm("cook", EMAIL_ADDRESS).body("language", is("NL"));
+        Assertions.assertThat(emailSender.getSubject(EMAIL_ADDRESS)).isEqualTo("Je bevestigingscode voor SnapChef");
+
+        register("baker", "baker@example.com", PASSWORD, Language.EN).statusCode(201);
+        Assertions.assertThat(emailSender.getSubject("baker@example.com")).isEqualTo("Your SnapChef confirmation code");
+
+        int userId = loginResponse.extract().path("userId");
+        String accessToken = loginResponse.extract().path("accessToken");
+        updateLanguage(accessToken, userId, "EN").statusCode(204);
+        login(EMAIL_ADDRESS, PASSWORD).statusCode(200).body("language", is("EN"));
+        updateLanguage(accessToken, userId, "FR").statusCode(400);
+        updateLanguage(accessToken, userId + 1, "NL").statusCode(403);
+    }
+
+    private static ValidatableResponse updateLanguage(String accessToken, int userId, String language) {
+        return RestAssured.given()
+                .auth()
+                .oauth2(accessToken)
+                .contentType(ContentType.JSON)
+                .body("{\"language\": \"" + language + "\"}")
+                .put("/api/users/" + userId + "/language")
+                .then();
+    }
+
     private ValidatableResponse registerAndConfirm(String username, String emailAddress) {
         register(username, emailAddress, PASSWORD).statusCode(201);
         return confirm(emailAddress, PASSWORD, emailSender.getCode(emailAddress))
@@ -187,7 +215,14 @@ class EmailConfirmationTest {
     }
 
     private static ValidatableResponse register(String username, String emailAddress, String password) {
-        return post(AUTHENTICATION_PATH + "/register", new UserRegistrationRequest(username, emailAddress, password));
+        return register(username, emailAddress, password, null);
+    }
+
+    private static ValidatableResponse register(
+            String username, String emailAddress, String password, @Nullable Language language) {
+        return post(
+                AUTHENTICATION_PATH + "/register",
+                new UserRegistrationRequest(username, emailAddress, password, language));
     }
 
     private static ValidatableResponse confirm(String emailAddress, String password, String code) {

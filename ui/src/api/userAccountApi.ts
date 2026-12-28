@@ -1,5 +1,6 @@
+import type { Language } from "../i18n/useLanguage.ts";
 import type UserAccount from "../models/domain/UserAccount.ts";
-import { get, HttpError, post, put } from "./httpClient.ts";
+import { get, post, put } from "./httpClient.ts";
 
 export const getUser = async (userId: number): Promise<UserAccount> => {
     try {
@@ -34,10 +35,16 @@ export const updatePassword = async (userId: number, currentPassword: string, ne
     try {
         return await put(`/users/${userId}/password`, { currentPassword, newPassword }, {auth: "accessToken"});
     } catch (error) {
-        if(error instanceof HttpError) {
-            throw new Error(error.data.detail);
-        }
         console.error("Error updating password: ", error);
+        throw error;
+    }
+};
+
+export const updateLanguage = async (userId: number, language: Language): Promise<void> => {
+    try {
+        return await put(`/users/${userId}/language`, { language }, {auth: "accessToken"});
+    } catch (error) {
+        console.error("Error updating language: ", error);
         throw error;
     }
 };

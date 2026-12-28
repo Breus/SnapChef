@@ -10,4 +10,5 @@ export default interface RecipeSummary {
         userId: string;
         username: string;
     };
+    ingredients: string[];
 }

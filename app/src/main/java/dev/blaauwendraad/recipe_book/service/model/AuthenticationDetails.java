@@ -7,4 +7,5 @@ public record AuthenticationDetails(
         String accessToken,
         Long expiresInSeconds,
         String refreshToken,
-        Long refreshExpiresInSeconds) {}
+        Long refreshExpiresInSeconds,
+        Language language) {}

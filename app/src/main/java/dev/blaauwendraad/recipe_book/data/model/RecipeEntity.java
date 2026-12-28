@@ -18,6 +18,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "recipe")
@@ -51,6 +52,7 @@ public class RecipeEntity extends PanacheEntityBase {
 
     @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL)
     @OrderBy("position ASC")
+    @BatchSize(size = 100)
     public List<IngredientEntity> ingredients = new ArrayList<>();
 
     @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL)

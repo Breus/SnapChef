@@ -22,6 +22,7 @@ public final class UserAccountConverter {
                             case admin -> UserRole.admin;
                             case user -> UserRole.user;
                         })
-                        .collect(Collectors.toSet()));
+                        .collect(Collectors.toSet()),
+                userAccountEntity.language);
     }
 }

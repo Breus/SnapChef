@@ -44,7 +44,8 @@ public class UserAuthenticationResourceTest {
 
     @Test
     void registerUser_ValidInput_Returns200() {
-        UserRegistrationRequest request = new UserRegistrationRequest("testuser", "test@example.com", "Password123!");
+        UserRegistrationRequest request =
+                new UserRegistrationRequest("testuser", "test@example.com", "Password123!", null);
 
         RestAssured.given()
                 .contentType(MediaType.APPLICATION_JSON)
@@ -60,7 +61,8 @@ public class UserAuthenticationResourceTest {
 
     @Test
     void registerUser_DuplicateUsername_Returns400() {
-        UserRegistrationRequest request = new UserRegistrationRequest("testuser", "test@example.com", "Password123!");
+        UserRegistrationRequest request =
+                new UserRegistrationRequest("testuser", "test@example.com", "Password123!", null);
 
         // Register the first user successfully
         RestAssured.given()
@@ -74,7 +76,7 @@ public class UserAuthenticationResourceTest {
 
         // Try to register second user with same username
         UserRegistrationRequest duplicateRequest =
-                new UserRegistrationRequest("testuser", "different@example.com", "Password123!");
+                new UserRegistrationRequest("testuser", "different@example.com", "Password123!", null);
 
         RestAssured.given()
                 .contentType(ContentType.JSON)
@@ -129,7 +131,7 @@ public class UserAuthenticationResourceTest {
     private void registerWithConfirmedEmailAddress() {
         RestAssured.given()
                 .contentType(ContentType.JSON)
-                .body(new UserRegistrationRequest("testuser", "test@example.com", "Password123!"))
+                .body(new UserRegistrationRequest("testuser", "test@example.com", "Password123!", null))
                 .post("/api/users/authn/register")
                 .then()
                 .statusCode(Response.Status.CREATED.getStatusCode());
