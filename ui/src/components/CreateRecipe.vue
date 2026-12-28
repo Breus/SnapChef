@@ -112,7 +112,7 @@ const submitForm = async () => {
             await updateRecipe(savedRecipeId, recipeToSave.value);
         }
         savedContent.value = JSON.stringify(recipeToSave.value);
-        loadRecipes();
+        await loadRecipes();
         await router.replace(`/recipe/${savedRecipeId}`);
     } catch (err) {
         console.error("Failed to save recipe:", err);

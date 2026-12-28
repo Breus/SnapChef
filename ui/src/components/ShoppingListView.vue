@@ -94,6 +94,7 @@ const undoRemove = async () => {
                    :aria-label="messages.shopping.addItem" :placeholder="messages.shopping.addItem" class="field min-w-0 flex-1" @paste="addPastedItems"/>
             <button type="submit" class="button button-primary">{{ messages.shopping.add }}</button>
         </form>
+        <p v-if="loadFailed" role="status" class="mb-3 px-1 text-sm text-muted">{{ messages.shopping.offline }}</p>
         <p v-if="error" role="alert" class="alert-error mb-3">{{ error }}</p>
         <div aria-live="polite">
             <div v-if="removedItems.length" class="mb-3 flex items-center justify-between rounded-card bg-soft pl-3 text-sm">

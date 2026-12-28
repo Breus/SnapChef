@@ -106,6 +106,7 @@ export const en = {
         title: "Shopping list",
         loading: "Loading shopping list...",
         loadFailed: "We couldn't load your shopping list",
+        offline: "No connection. You can still tick off items, and we save that later.",
         addItem: "Add an item",
         add: "Add",
         editItem: (item: string) => `Edit ${item}`,

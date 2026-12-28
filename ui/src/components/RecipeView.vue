@@ -3,10 +3,9 @@ import {useLanguage} from "../i18n/useLanguage.ts";
 import {computed, onMounted, ref} from "vue";
 import {useRoute, useRouter} from "vue-router";
 import {describeError} from "../api/describeError.ts";
-import {HttpError} from "../api/httpClient.ts";
-import {deleteRecipeById, getRecipeById} from "../api/recipeApi.ts";
+import {HttpError, isTemporary} from "../api/httpClient.ts";
+import {deleteRecipeById} from "../api/recipeApi.ts";
 import {useAuth} from "../auth/useAuth.ts";
-import type Recipe from "../models/domain/Recipe.ts";
 import {downloadAsText} from "../recipes/exportRecipe.ts";
 import {useRecipes} from "../recipes/useRecipes.ts";
 import AddToShoppingList from "./AddToShoppingList.vue";
@@ -20,11 +19,11 @@ const {messages} = useLanguage();
 const route = useRoute();
 const router = useRouter();
 const {userId, isLoggedIn} = useAuth();
-const {favoriteIds, toggleFavorite, loadRecipes} = useRecipes();
+const {favoriteIds, toggleFavorite, loadRecipes, findRecipe, refreshRecipe} = useRecipes();
 
 const recipeId = Number(route.params.id);
 const recipePath = `/recipe/${recipeId}`;
-const recipe = ref<Recipe | null>(null);
+const recipe = computed(() => findRecipe(recipeId));
 const loadError = ref<"notFound" | "failed" | null>(null);
 const checkedIngredients = ref<number[]>([]);
 const favoriteError = ref<string | null>(null);
@@ -40,8 +39,10 @@ const isCooking = computed(() => route.query.cook !== undefined);
 const loadRecipe = async () => {
     loadError.value = null;
     try {
-        recipe.value = await getRecipeById(recipeId);
+        await refreshRecipe(recipeId);
     } catch (error) {
+        // The recipe that is kept on this device is still shown.
+        if (recipe.value && isTemporary(error)) return;
         console.error("Failed to load recipe:", error);
         loadError.value = error instanceof HttpError && error.status === 404 ? "notFound" : "failed";
     }

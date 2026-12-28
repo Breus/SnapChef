@@ -57,5 +57,6 @@ public class RecipeEntity extends PanacheEntityBase {
 
     @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL)
     @OrderBy("position ASC")
+    @BatchSize(size = 100)
     public List<PreparationStepEntity> preparationSteps = new ArrayList<>();
 }

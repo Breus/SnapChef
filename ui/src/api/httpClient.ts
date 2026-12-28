@@ -56,6 +56,12 @@ export class HttpError<T = unknown> extends Error {
     }
 }
 
+/** Whether a request may succeed later as it is, for example because there was no internet. */
+export const isTemporary = (error: unknown): boolean =>
+    !(error instanceof HttpError) || error.status === 429 || error.status >= 500;
+
+const REQUEST_TIMEOUT_MS = 15_000;
+
 // Default request configuration
 const defaultConfig: RequestConfig = {
     headers: {
@@ -101,7 +107,7 @@ class FetchHttpClient implements HttpClient {
         const requestOptions: RequestInit = {
             method,
             headers: {...defaultConfig.headers, ...headers},
-            signal,
+            signal: signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         };
 
         if (data && ["POST", "PUT", "PATCH"].includes(method)) {

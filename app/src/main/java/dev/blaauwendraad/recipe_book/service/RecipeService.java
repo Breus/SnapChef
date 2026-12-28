@@ -70,12 +70,20 @@ public class RecipeService {
                         .toList());
     }
 
+    public List<Recipe> getAllRecipes() {
+        return recipeRepository.listAll().stream().map(RecipeService::toRecipe).toList();
+    }
+
     @Nullable
     public Recipe getRecipeById(Long recipeId) {
         RecipeEntity recipeEntity = recipeRepository.findById(recipeId);
         if (recipeEntity == null) {
             return null;
         }
+        return toRecipe(recipeEntity);
+    }
+
+    private static Recipe toRecipe(RecipeEntity recipeEntity) {
         return new Recipe(
                 recipeEntity.id,
                 recipeEntity.title,

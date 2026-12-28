@@ -4,6 +4,8 @@ import type RecipeCreateDto from "../models/dto/RecipeCreateDto.ts";
 import type RecipeResponse from "../models/dto/RecipeResponse.ts";
 import { get, post, put, del } from "./httpClient.ts";
 
+export const getAllRecipes = async (): Promise<Recipe[]> => (await get<{ recipes: Recipe[] }>("recipes")).recipes;
+
 export const getRecipeById = async (id: number): Promise<Recipe> => {
     try {
         const data = await get<RecipeResponse>(`recipes/${id}`);
