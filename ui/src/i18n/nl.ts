@@ -108,6 +108,7 @@ export const nl: Messages = {
         title: "Boodschappenlijst",
         loading: "Boodschappenlijst laden...",
         loadFailed: "We konden je boodschappenlijst niet laden",
+        offline: "Geen verbinding. Afvinken kan gewoon, dat slaan we later op.",
         addItem: "Product toevoegen",
         add: "Voeg toe",
         editItem: (item) => `${item} wijzigen`,

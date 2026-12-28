@@ -12,6 +12,7 @@ import dev.blaauwendraad.recipe_book.web.model.RecipeResponse;
 import dev.blaauwendraad.recipe_book.web.model.RecipeSummariesFilter;
 import dev.blaauwendraad.recipe_book.web.model.RecipeSummariesResponse;
 import dev.blaauwendraad.recipe_book.web.model.RecipeSummaryDto;
+import dev.blaauwendraad.recipe_book.web.model.RecipesResponse;
 import dev.blaauwendraad.recipe_book.web.model.SaveRecipeRequestDto;
 import dev.blaauwendraad.recipe_book.web.model.SaveRecipeResponseDto;
 import jakarta.annotation.security.PermitAll;
@@ -80,6 +81,16 @@ public class RecipeResource {
                 .toList());
     }
 
+    /** Returns all recipes with their ingredients and steps, so that clients can keep them for use without internet. */
+    @GET
+    @PermitAll
+    @Produces(MediaType.APPLICATION_JSON)
+    public RecipesResponse getRecipes() {
+        return new RecipesResponse(recipeService.getAllRecipes().stream()
+                .map(RecipeResource::toDto)
+                .toList());
+    }
+
     @GET
     @Path("/{recipeId}")
     @PermitAll
@@ -90,7 +101,11 @@ public class RecipeResource {
             throw new NotFoundException("Recipe not found with recipeId: " + id);
         }
 
-        return new RecipeResponse(new RecipeDto(
+        return new RecipeResponse(toDto(recipe));
+    }
+
+    private static RecipeDto toDto(Recipe recipe) {
+        return new RecipeDto(
                 recipe.id(),
                 recipe.title(),
                 recipe.description(),
@@ -105,7 +120,7 @@ public class RecipeResource {
                         .toList(),
                 recipe.preparationSteps().stream()
                         .map(step -> new PreparationStepDto(step.description()))
-                        .toList()));
+                        .toList());
     }
 
     @POST
